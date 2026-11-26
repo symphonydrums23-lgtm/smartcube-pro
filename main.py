@@ -2114,6 +2114,56 @@ def app_login_email(payload: dict, request: Request):
     registrar_auditoria("LOGIN_APP", usuario=mor["nome"], condominio_id=condominio, request=request)
     return {"ok": True, "token": token, "user": {"nome": mor["nome"], "role": role, "condominio": condominio, "bloco": bloco, "apto": apto, "email": email}}
 
+@app.post("/api/app/auth/cadastro")
+def app_cadastro(payload: dict, request: Request):
+    condominio = str(payload.get("condominio", "1"))
+    bloco = str(payload.get("bloco", "")).strip()
+    apto = str(payload.get("apto", "") or payload.get("apartamento", "")).strip()
+    email = str(payload.get("email", "") or "").strip().lower()
+    senha = str(payload.get("senha", "")).strip()
+    nome = str(payload.get("nome", "") or "").strip()
+    if not bloco or not apto or not email or not senha:
+        raise HTTPException(400, "Informe bloco, apartamento, e-mail e senha")
+    if len(senha) < 6:
+        raise HTTPException(400, "Senha deve ter no mínimo 6 caracteres")
+    mors = load_json(ARQ_MORS, [])
+    mor = next((m for m in mors if str(m.get("condominio")) == condominio and str(m.get("bloco")).lower() == bloco.lower() and str(m.get("apto") or m.get("apartamento", "")).lower() == apto.lower()), None)
+    if not mor:
+        raise HTTPException(401, "Morador não encontrado. Confira bloco e apartamento")
+    users = get_app_users()
+    # Já tem conta? Não cria duplicada, só atualiza o e-mail
+    existente = next((x for x in users if x.get("condominio") == condominio and x.get("bloco") == bloco and x.get("apto") == apto), None)
+    if existente:
+        if existente.get("senha_hash") or existente.get("senha"):
+            raise HTTPException(409, "Conta já cadastrada. Faça login ou peça reset ao síndico")
+        existente["email"] = email
+        existente["senha_hash"] = hash_senha(senha)
+        if "senha" in existente:
+            del existente["senha"]
+        if nome:
+            existente["nome"] = nome
+        save_app_users(users)
+        registrar_auditoria("CADASTRO_APP", usuario=f"{bloco}/{apto}", condominio_id=condominio, request=request)
+        return {"ok": True, "msg": "Conta atualizada. Faça login com seu e-mail"}
+    # E-mail já usado por outro morador do mesmo condomínio?
+    email_usado = next((x for x in users if x.get("condominio") == condominio and str(x.get("email") or "").strip().lower() == email), None)
+    if email_usado:
+        raise HTTPException(409, "Este e-mail já está em uso")
+    novo = {
+        "condominio": condominio,
+        "bloco": bloco,
+        "apto": apto,
+        "email": email,
+        "nome": nome or mor.get("nome") or "",
+        "role": "morador",
+        "senha_hash": hash_senha(senha),
+        "criado_em": now_brt().isoformat(),
+    }
+    users.append(novo)
+    save_app_users(users)
+    registrar_auditoria("CADASTRO_APP", usuario=f"{bloco}/{apto}", condominio_id=condominio, request=request)
+    return {"ok": True, "msg": "Conta criada. Faça login com seu e-mail"}
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=5000)
