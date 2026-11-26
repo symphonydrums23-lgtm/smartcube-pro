@@ -846,7 +846,7 @@ def tablet_entrega(payload: dict, request: Request = None, tablet: dict = Depend
         nonce_entrega = f"ENT-{condominio_id}-{nova['box']}-{int(time.time())}-{secrets.token_hex(3).upper()}"
         registrar_auditoria("ENTREGA_TABLET", detalhes=f"Box {nova['box']} Bloco:{nova['bloco']} Apto:{nova['apartamento']} {tamanho_solicitado}->{nova['tamanho_real']} Prot {nova['protocolo']} Cond {condominio_id} Nonce {nonce_entrega}", condominio_id=condominio_id, request=request)
         _FILA_ABERTURA.append({
-            "box": item["box"],
+            "box": nova["box"],
             "condominio_id": condominio_id,
             "nonce": nonce_entrega,
             "origem": "ENTREGA_TABLET",
