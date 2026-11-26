@@ -2059,6 +2059,61 @@ def app_listar_reclamacoes(request: Request = None, usuario: dict = Depends(veri
         filtrados = [x for x in lista if str(x.get("condominio_id")) == condominio_id and str(x.get("bloco")) == str(usuario.get("bloco")) and str(x.get("apartamento")) == str(usuario.get("apartamento") or usuario.get("apto"))]
     return {"ok": True, "reclamacoes": filtrados, "total": len(filtrados)}
 
+@app.post("/api/app/auth/login-email")
+def app_login_email(payload: dict, request: Request):
+    condominio = str(payload.get("condominio", "1"))
+    email = str(payload.get("email", "") or payload.get("usuario", "") or "").strip().lower()
+    senha = str(payload.get("senha", "")).strip()
+    if not email:
+        raise HTTPException(401, "Informe o e-mail")
+    mors = load_json(ARQ_MORS, [])
+    # Procura morador pelo e-mail - tenta nos campos mais comuns
+    mor = next((m for m in mors if str(m.get("condominio")) == condominio and str(m.get("email") or m.get("e_mail") or "").strip().lower() == email), None)
+    # Se não achou pelo e-mail no cadastro do morador, tenta achar pelo bloco/apto via app_users
+    users = get_app_users()
+    u = None
+    if mor:
+        bloco = str(mor.get("bloco") or "")
+        apto = str(mor.get("apto") or mor.get("apartamento") or "")
+        u = next((x for x in users if x.get("condominio") == condominio and x.get("bloco") == bloco and x.get("apto") == apto), None)
+        # Se o usuário do app tiver e-mail salvo, usa ele como fonte da verdade
+        if not u:
+            u = next((x for x in users if x.get("condominio") == condominio and str(x.get("email") or "").strip().lower() == email), None)
+            if u:
+                bloco = str(u.get("bloco") or "")
+                apto = str(u.get("apto") or u.get("apartamento") or "")
+    else:
+        # Morador não tem e-mail no ARQ_MORS, procura direto no app_users pelo e-mail
+        u = next((x for x in users if x.get("condominio") == condominio and str(x.get("email") or "").strip().lower() == email), None)
+        if not u:
+            raise HTTPException(401, "Morador não encontrado")
+        bloco = str(u.get("bloco") or "")
+        apto = str(u.get("apto") or u.get("apartamento") or "")
+        mor = next((m for m in mors if str(m.get("condominio")) == condominio and str(m.get("bloco")).lower() == bloco.lower() and str(m.get("apto") or m.get("apartamento", "")).lower() == apto.lower()), None)
+        if not mor:
+            mor = {"nome": u.get("nome") or u.get("email") or email, "bloco": bloco, "apto": apto}
+
+    if not u:
+        raise HTTPException(401, "Conta de app não cadastrada. Solicite ao síndico")
+    if not u.get("senha_hash") and not u.get("senha"):
+        raise HTTPException(401, "Senha não configurada. Solicite reset ao síndico")
+    senha_ok = False
+    if u.get("senha_hash"):
+        senha_ok = verificar_senha(u["senha_hash"], senha)
+    elif u.get("senha"):
+        senha_ok = u.get("senha") == senha
+        if senha_ok:
+            u["senha_hash"] = hash_senha(senha)
+            del u["senha"]
+            save_app_users(users)
+    if not senha_ok:
+        registrar_auditoria("LOGIN_APP_FALHA", usuario=bloco + "/" + apto, condominio_id=condominio, request=request)
+        raise HTTPException(401, "Senha inválida")
+    role = u.get("role", "morador")
+    token = jwt.encode({"sub": f"{condominio}-{bloco}-{apto}", "condominio": condominio, "bloco": bloco, "apto": apto, "role": role, "nome": mor["nome"], "exp": now_brt() + timedelta(days=30)}, SECRET_JWT, algorithm="HS256")
+    registrar_auditoria("LOGIN_APP", usuario=mor["nome"], condominio_id=condominio, request=request)
+    return {"ok": True, "token": token, "user": {"nome": mor["nome"], "role": role, "condominio": condominio, "bloco": bloco, "apto": apto, "email": email}}
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=5000)
