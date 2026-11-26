@@ -1992,6 +1992,73 @@ def tablet_sync(payload: dict, request: Request, tablet: dict = Depends(verifica
         registrar_auditoria("TABLET_SYNC_OFFLINE", detalhes=f"Sync {len(itens)} itens Cond {condominio_id}", condominio_id=condominio_id, request=request)
         return {"ok": True, "sincronizados": len(resultados), "resultados": resultados}
 
+# === INTEGRAÇÃO APP - CHAMADOS E RECLAMAÇÕES - NÃO APAGAR ROTAS EXISTENTES ===
+
+@app.post("/api/app/chamados")
+def app_criar_chamado(payload: dict, request: Request = None, usuario: dict = Depends(verificar_app_token)):
+    with FILE_LOCK:
+        lista = load_json(ARQ_CHAMADOS, [])
+        novo = {
+            "id": f"CH-{int(time.time())}-{secrets.token_hex(3).upper()}",
+            "condominio_id": str(usuario.get("condominio_id") or payload.get("condominio") or ""),
+            "bloco": str(usuario.get("bloco") or payload.get("bloco") or ""),
+            "apartamento": str(usuario.get("apartamento") or usuario.get("apto") or payload.get("apartamento") or payload.get("apto") or ""),
+            "titulo": payload.get("titulo") or payload.get("assunto") or "Chamado do app",
+            "descricao": payload.get("descricao") or payload.get("mensagem") or "",
+            "categoria": payload.get("categoria") or "geral",
+            "status": "aberto",
+            "criado_em": now_brt().isoformat(),
+            "data": now_brt().strftime("%d/%m/%Y"),
+            "hora": now_brt().strftime("%H:%M"),
+        }
+        lista.append(novo)
+        save_json(ARQ_CHAMADOS, lista)
+        registrar_auditoria("CHAMADO_APP", detalhes=f"{novo['id']} Bloco:{novo['bloco']} Apto:{novo['apartamento']} {novo['titulo']}", condominio_id=novo["condominio_id"], request=request)
+        return {"ok": True, "chamado": novo}
+
+@app.get("/api/app/chamados")
+def app_listar_chamados(request: Request = None, usuario: dict = Depends(verificar_app_token)):
+    lista = load_json(ARQ_CHAMADOS, [])
+    condominio_id = str(usuario.get("condominio_id") or "")
+    # Síndico vê tudo do condomínio, morador vê só os dele
+    if str(usuario.get("role") or "").lower() in ("sindico", "admin", "zelador"):
+        filtrados = [x for x in lista if str(x.get("condominio_id")) == condominio_id]
+    else:
+        filtrados = [x for x in lista if str(x.get("condominio_id")) == condominio_id and str(x.get("bloco")) == str(usuario.get("bloco")) and str(x.get("apartamento")) == str(usuario.get("apartamento") or usuario.get("apto"))]
+    return {"ok": True, "chamados": filtrados, "total": len(filtrados)}
+
+@app.post("/api/app/reclamacoes")
+def app_criar_reclamacao(payload: dict, request: Request = None, usuario: dict = Depends(verificar_app_token)):
+    with FILE_LOCK:
+        lista = load_json(ARQ_RECLAMACOES, [])
+        novo = {
+            "id": f"REC-{int(time.time())}-{secrets.token_hex(3).upper()}",
+            "condominio_id": str(usuario.get("condominio_id") or payload.get("condominio") or ""),
+            "bloco": str(usuario.get("bloco") or payload.get("bloco") or ""),
+            "apartamento": str(usuario.get("apartamento") or usuario.get("apto") or payload.get("apartamento") or payload.get("apto") or ""),
+            "titulo": payload.get("titulo") or payload.get("assunto") or "Reclamação do app",
+            "descricao": payload.get("descricao") or payload.get("mensagem") or "",
+            "categoria": payload.get("categoria") or "geral",
+            "status": "aberto",
+            "criado_em": now_brt().isoformat(),
+            "data": now_brt().strftime("%d/%m/%Y"),
+            "hora": now_brt().strftime("%H:%M"),
+        }
+        lista.append(novo)
+        save_json(ARQ_RECLAMACOES, lista)
+        registrar_auditoria("RECLAMACAO_APP", detalhes=f"{novo['id']} Bloco:{novo['bloco']} Apto:{novo['apartamento']} {novo['titulo']}", condominio_id=novo["condominio_id"], request=request)
+        return {"ok": True, "reclamacao": novo}
+
+@app.get("/api/app/reclamacoes")
+def app_listar_reclamacoes(request: Request = None, usuario: dict = Depends(verificar_app_token)):
+    lista = load_json(ARQ_RECLAMACOES, [])
+    condominio_id = str(usuario.get("condominio_id") or "")
+    if str(usuario.get("role") or "").lower() in ("sindico", "admin", "zelador"):
+        filtrados = [x for x in lista if str(x.get("condominio_id")) == condominio_id]
+    else:
+        filtrados = [x for x in lista if str(x.get("condominio_id")) == condominio_id and str(x.get("bloco")) == str(usuario.get("bloco")) and str(x.get("apartamento")) == str(usuario.get("apartamento") or usuario.get("apto"))]
+    return {"ok": True, "reclamacoes": filtrados, "total": len(filtrados)}
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=5000)
