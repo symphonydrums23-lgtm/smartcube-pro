@@ -855,6 +855,8 @@ def tablet_entrega(payload: dict, request: Request = None, tablet: dict = Depend
             "criado_em": now_brt().isoformat(),
         })
         return {"ok": True, "protocolo": nova["protocolo"], "box": nova["box"], "codigo": codigo_morador, "qr_code": qr_morador, "tamanho_solicitado": tamanho_solicitado, "tamanho_real": nova["tamanho_real"], "upgrade": foi_upgrade, "bloco": nova["bloco"], "apartamento": nova["apartamento"], "nonce": nonce_entrega}
+
+@app.post("/api/tablet/retirada")
 async def tablet_retirada(payload: dict, request: Request = None, tablet: dict = Depends(verificar_tablet_token)):
     with FILE_LOCK:
         dados = load_json(ARQ_DADOS, {"total_boxes":16,"lista":[],"historico":[]})
