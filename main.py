@@ -2052,13 +2052,12 @@ def app_criar_reclamacao(payload: dict, request: Request = None, usuario: dict =
 @app.get("/api/app/reclamacoes")
 def app_listar_reclamacoes(request: Request = None, usuario: dict = Depends(verificar_app_token)):
     lista = load_json(ARQ_RECLAMACOES, [])
-   condominio_id = str(usuario.get("condominio_id") or usuario.get("condominio") or "")
+    condominio_id = str(usuario.get("condominio_id") or usuario.get("condominio") or "")
     if str(usuario.get("role") or "").lower() in ("sindico", "admin", "zelador"):
         filtrados = [x for x in lista if str(x.get("condominio_id")) == condominio_id]
     else:
         filtrados = [x for x in lista if str(x.get("condominio_id")) == condominio_id and str(x.get("bloco")) == str(usuario.get("bloco")) and str(x.get("apartamento")) == str(usuario.get("apartamento") or usuario.get("apto"))]
     return {"ok": True, "reclamacoes": filtrados, "total": len(filtrados)}
-
 @app.post("/api/app/auth/login-email")
 def app_login_email(payload: dict, request: Request):
     condominio = str(payload.get("condominio", "1"))
