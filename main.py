@@ -2019,7 +2019,7 @@ def app_criar_chamado(payload: dict, request: Request = None, usuario: dict = De
 @app.get("/api/app/chamados")
 def app_listar_chamados(request: Request = None, usuario: dict = Depends(verificar_app_token)):
     lista = load_json(ARQ_CHAMADOS, [])
-    condominio_id = str(usuario.get("condominio_id") or "")
+    condominio_id = str(usuario.get("condominio_id") or usuario.get("condominio") or "")
     # Síndico vê tudo do condomínio, morador vê só os dele
     if str(usuario.get("role") or "").lower() in ("sindico", "admin", "zelador"):
         filtrados = [x for x in lista if str(x.get("condominio_id")) == condominio_id]
