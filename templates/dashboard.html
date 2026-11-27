@@ -11,11 +11,7 @@
     const urlLimpa = window.location.pathname + window.location.hash;
     window.history.replaceState({}, '', urlLimpa);
   }
-  try { localStorage.removeItem('sc_token'); } catch(e){}
-  try { sessionStorage.removeItem('sc_token'); } catch(e){}
-  // Não bloqueia por token no localStorage mais.
-  // Quem valida a sessão agora é o cookie httponly no /api/auth/verificar
-})();
+   // v5.9 - NÃO apaga sc_token aqui. Quem valida é o cookie + token juntos.
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
