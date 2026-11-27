@@ -427,7 +427,16 @@ async function abrirRemoto(boxId){
     else{alert(`❌ ${data.detail||'Falha'}`);}
   }catch(e){alert('Erro: '+e.message);}
 }
-function abrirVencidas(){TIPO_ATUAL='vencidas';abrirModalLista(DADOS?.vencidas_lista||[],'Prazo Vencido');}
+function abrirVencidas(){
+  // v5.9 - vencidas_lista nunca era preenchida, então calcula da lista real
+  const lista=DADOS?.lista||[];
+  const vencidas=lista.filter(x=>{
+    const prazo=x.prazo||x.data_vencimento||x.vencimento||'';
+    if(!prazo) return false;
+    return new Date(prazo) < new Date();
+  });
+  abrirModalLista(vencidas, 'Entregas Vencidas');
+}
 function abrirRetiradas(){TIPO_ATUAL='retiradas';abrirModalLista(DADOS?.historico||[],'Retiradas');}
 function abrirModalLista(lista,titulo){let modal=document.getElementById('modal');let body=document.getElementById('modalBody');DADOS_FILTRADOS=lista;document.getElementById('modalTitulo').innerText=titulo;document.getElementById('modalSub').innerText=`${lista.length} registros`;body.innerHTML=`<table class="tabela"><thead><tr><th>Protocolo</th><th>Bloco/Apto</th><th>Box</th><th>Data</th><th>Código</th></tr></thead><tbody>${lista.map(i=>`<tr><td>${i.protocolo||i.codigo}</td><td>${i.bloco||''} ${i.apartamento||i.apto||''}</td><td>${i.box}</td><td>${i.data||''} ${i.hora||''}</td><td>${i.codigo_retirada||i.codigo||''}</td></tr>`).join('')}</tbody></table>`;modal.style.display='flex';}
 function fecharModal(){document.getElementById('modal').style.display='none';}
