@@ -582,8 +582,21 @@ async function exportarFinanceiroPDF(){
     w.document.close();
   }catch(e){ alert('Erro: ' + e.message); }
 }
-function exportarHistoricoCSV(){gerarCSV();}
-function exportarHistoricoPDF(){gerarPDF();}
+function exportarHistoricoCSV(){
+  const lista=HIST_CACHE.length?HIST_CACHE:(DADOS?.lista||[]);
+  if(!lista.length) return alert('Nada pra exportar');
+  const csv='Protocolo,Data Entrega,Data Retirada,Bloco,Apto,Box,Status\n'+lista.map(i=>`${i.protocolo||i.codigo||''},${i.data||i.created_at||''},${i.data_retirada||''},${i.bloco||''},${i.apartamento||i.apto||''},${i.box||''},${i._tipo||''}`).join('\n');
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='historico-smartcube.csv';a.click();
+}
+function exportarHistoricoPDF(){
+  const lista=HIST_CACHE.length?HIST_CACHE:(DADOS?.lista||[]);
+  if(!lista.length) return alert('Nada pra exportar');
+  const {jsPDF}=window.jspdf;let doc=new jsPDF();
+  doc.text('Historico - Smart Cube',10,10);
+  doc.autoTable({head:[['Protocolo','Bloco/Apto','Box','Data','Status']],body:lista.map(i=>[i.protocolo||i.codigo||'',`${i.bloco||''} ${i.apartamento||i.apto||''}`,String(i.box||''),i.data||i.created_at||'',i._tipo||'']),startY:20});
+  doc.save('historico-smartcube.pdf');
+}
 async function carregarCondsCheck(){try{let r=await fetchAuth(API_BASE+'/api/condominios');let conds=await r.json();let div=document.getElementById('listaCondsCheck');if(div)div.innerHTML=conds.filter(c=>String(c.id)!='1').map(c=>`<label class="check-item"><input type="checkbox" value="${c.id}"> ${c.nome} (${c.armario_num||''}) ${c.modelo||''}</label>`).join('');}catch(e){}}
 async function gerarKey(){let nome=document.getElementById('parcNome').value||'Parceiro';let checks=[...document.querySelectorAll('#listaCondsCheck input:checked')].map(i=>i.value);try{let r=await fetchAuth(API_BASE+'/api/integracao/gerar',{method:'POST',headers:authHeadersJson(),body:JSON.stringify({nome,condominios_permitidos:checks})});let data=await r.json();document.getElementById('keyOut').style.display='block';document.getElementById('keyOut').innerText=data.api_key||JSON.stringify(data);}catch(e){}}
 function copiarKey(){let el=document.getElementById('keyOut');if(el) {navigator.clipboard.writeText(el.innerText); alert('Copiado');}}
