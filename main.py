@@ -1704,63 +1704,65 @@ def esp32_poll(request: Request, condominio_id: str = Query(None), _esp: bool = 
 
 @app.post("/api/esp32/confirmar")
 def esp32_confirmar(payload: dict, request: Request, _esp: bool = Depends(verificar_esp32_token)):
-    cond_esp = getattr(request.state, "esp32_condominio_id", "") or ""
-    if not cond_esp:
-        raise HTTPException(400, "Header x-condominio-id obrigatorio no ESP")
-    nonce = str(payload.get("nonce") or "").strip()
-    if not nonce:
-        raise HTTPException(400, "Nonce obrigatório")
-    porta_aberta = payload.get("porta_aberta")
-    sensor = payload.get("sensor_abertura")
-    reed = payload.get("reed")
-    prova = porta_aberta is True or sensor is True or reed is True
-    if not prova:
-        raise HTTPException(400, "Prova fisica obrigatoria: ESP precisa enviar porta_aberta=true ou sensor_abertura=true")
-    agora_ts = time.time()
-    for n in list(_NONCES_EXPIRACAO.keys()):
-        if _NONCES_EXPIRACAO[n] < agora_ts:
-            _NONCES_USADOS.discard(n)
-            del _NONCES_EXPIRACAO[n]
-    if nonce in _NONCES_USADOS:
-        raise HTTPException(409, "Nonce já utilizado - replay bloqueado")
-    for c in list(_FILA_ABERTURA):
-        if c["nonce"] == nonce:
-            if str(c["condominio_id"]) != cond_esp:
-                raise HTTPException(403, "Nonce de outro condominio")
-            # ALTERADO - rejeita comando expirado > 60s
-            try:
-                criado = datetime.fromisoformat(c.get("criado_em", "")).timestamp()
-            except:
-                criado = agora_ts
-            if agora_ts - criado > 60:
+    with FILA_LOCK:
+        cond_esp = getattr(request.state, "esp32_condominio_id", "") or ""
+        if not cond_esp:
+            raise HTTPException(400, "Header x-condominio-id obrigatorio no ESP")
+        nonce = str(payload.get("nonce") or "").strip()
+        if not nonce:
+            raise HTTPException(400, "Nonce obrigatório")
+        porta_aberta = payload.get("porta_aberta")
+        sensor = payload.get("sensor_abertura")
+        reed = payload.get("reed")
+        prova = porta_aberta is True or sensor is True or reed is True
+        if not prova:
+            raise HTTPException(400, "Prova fisica obrigatoria: ESP precisa enviar porta_aberta=true ou sensor_abertura=true")
+        agora_ts = time.time()
+        for n in list(_NONCES_EXPIRACAO.keys()):
+            if _NONCES_EXPIRACAO[n] < agora_ts:
+                _NONCES_USADOS.discard(n)
+                del _NONCES_EXPIRACAO[n]
+        if nonce in _NONCES_USADOS:
+            raise HTTPException(409, "Nonce já utilizado - replay bloqueado")
+        for c in list(_FILA_ABERTURA):
+            if c["nonce"] == nonce:
+                if str(c["condominio_id"]) != cond_esp:
+                    raise HTTPException(403, "Nonce de outro condominio")
+                # ALTERADO - rejeita comando expirado > 60s
+                try:
+                    criado = datetime.fromisoformat(c.get("criado_em", "")).timestamp()
+                except:
+                    criado = agora_ts
+                if agora_ts - criado > 60:
+                    _FILA_ABERTURA.remove(c)
+                    raise HTTPException(410, "Comando expirado - peça novo comando")
                 _FILA_ABERTURA.remove(c)
-                raise HTTPException(410, "Comando expirado - peça novo comando")
-            _FILA_ABERTURA.remove(c)
-            _NONCES_USADOS.add(nonce)
-            _NONCES_EXPIRACAO[nonce] = agora_ts + 600
-            acao_cmd = str(c.get("acao") or "").upper()
-            if acao_cmd == "RETIRADA":
-                dados = load_json(ARQ_DADOS, {"total_boxes":16,"lista":[],"historico":[]})
-                nova_lista = []
-                achado = None
-                for item in dados.get("lista", []):
-                    if str(item.get("condominio_id")) == str(c["condominio_id"]) and str(item.get("box")).zfill(2) == str(c["box"]).zfill(2) and not achado:
-                        achado = item
-                    else:
-                        nova_lista.append(item)
-                if achado:
-                    achado["data_retirada"] = now_brt().strftime("%d/%m/%Y")
-                    achado["hora_retirada"] = now_brt().strftime("%H:%M")
-                    achado["retirada_por"] = "ESP32_RETIRADA"
-                    achado["status"] = "RETIRADO"
-                    achado["prova_fisica"] = {"porta_aberta": porta_aberta, "sensor_abertura": sensor, "reed": reed}
-                    dados["lista"] = nova_lista
-                    dados["historico"].append(achado)
-                    save_json(ARQ_DADOS, dados)
-            registrar_auditoria("ABERTURA_ESP32_CONFIRMADA", detalhes=f"Box {c['box']} Cond {c['condominio_id']} Acao {acao_cmd} Nonce {nonce} Prova {porta_aberta}/{sensor}/{reed}", condominio_id=c["condominio_id"], request=request)
-            return {"ok": True, "box": c["box"], "acao": acao_cmd}
-    raise HTTPException(404, "Nonce não encontrado ou expirado")
-
+                _NONCES_USADOS.add(nonce)
+                _NONCES_EXPIRACAO[nonce] = agora_ts + 600
+                acao_cmd = str(c.get("acao") or "").upper()
+                if acao_cmd == "RETIRADA":
+                    with FILE_LOCK:
+                        dados = load_json(ARQ_DADOS, {"total_boxes":16,"lista":[],"historico":[]})
+                        nova_lista = []
+                        achado = None
+                        for item in dados.get("lista", []):
+                            if str(item.get("condominio_id")) == str(c["condominio_id"]) and str(item.get("box")).zfill(2) == str(c["box"]).zfill(2) and not achado:
+                                achado = item
+                            else:
+                                nova_lista.append(item)
+                        if achado:
+                            achado["data_retirada"] = now_brt().strftime("%d/%m/%Y")
+                            achado["hora_retirada"] = now_brt().strftime("%H:%M")
+                            achado["retirada_por"] = "ESP32_RETIRADA"
+                            achado["status"] = "RETIRADO"
+                            achado["prova_fisica"] = {"porta_aberta": porta_aberta, "sensor_abertura": sensor, "reed": reed}
+                            dados["lista"] = nova_lista
+                            dados["historico"].append(achado)
+                            save_json(ARQ_DADOS, dados)
+                registrar_auditoria("ABERTURA_ESP32_CONFIRMADA", detalhes=f"Box {c['box']} Cond {c['condominio_id']} Acao {acao_cmd} Nonce {nonce} Prova {porta_aberta}/{sensor}/{reed}", condominio_id=c["condominio_id"], request=request)
+                return {"ok": True, "box": c["box"], "acao": acao_cmd}
+        raise HTTPException(404, "Nonce não encontrado ou expirado")
+        
 @app.post("/api/condfy/sync")
 def condfy_sync(payload: dict, request: Request, api_key: dict = Depends(verificar_api_key)):
     condominio_id=str(payload.get("condominio_id","")); blocos_api=payload.get("blocos",[]); moradores_api=payload.get("moradores",[])
