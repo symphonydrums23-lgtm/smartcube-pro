@@ -2000,7 +2000,7 @@ def app_criar_chamado(payload: dict, request: Request = None, usuario: dict = De
         lista = load_json(ARQ_CHAMADOS, [])
         novo = {
             "id": f"CH-{int(time.time())}-{secrets.token_hex(3).upper()}",
-            "condominio_id": str(usuario.get("condominio_id") or payload.get("condominio") or ""),
+            "condominio_id": str(usuario.get("condominio_id") or usuario.get("condominio") or payload.get("condominio") or ""),
             "bloco": str(usuario.get("bloco") or payload.get("bloco") or ""),
             "apartamento": str(usuario.get("apartamento") or usuario.get("apto") or payload.get("apartamento") or payload.get("apto") or ""),
             "titulo": payload.get("titulo") or payload.get("assunto") or "Chamado do app",
