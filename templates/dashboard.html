@@ -277,7 +277,7 @@ async function carregarCondsSelect(){
       sel.innerHTML='<option value="1">Todos condomínios</option>';
       conds.forEach(c=>{
         if(String(c.id)!='1'){
-          let o=document.createElement('option');o.value=c.id;o.innerText=c.nome;sel.appendChild(o);
+          let o=document.createElement('option');o.value=c.id;o.innerText=c.nome || c.razao_social || 'Cond ' + c.id;sel.appendChild(o);
         }
       });
     }
