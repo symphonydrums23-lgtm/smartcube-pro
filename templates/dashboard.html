@@ -550,6 +550,11 @@ async function carregarFinanceiro(){
     if(elSub) elSub.innerText = f.ativos + ' condomínios ativos';
     let elRec = document.getElementById('finReceber');
     if(elRec) elRec.innerText = f.mrr_formatado;
+    const totalBoxes = (DADOS?.total_boxes||16);
+const ocupados = (DADOS?.lista||[]).length;
+const taxa = totalBoxes ? Math.round((ocupados/totalBoxes)*100) : 0;
+const elOcup = document.getElementById('finOcup');
+if(elOcup) elOcup.innerText = taxa + '%';
 
     // 2. Lista - só nome / modelo / armário, SEM valor por condomínio
     // Valor por condomínio não vem mais no GET /api/condominios por segurança
