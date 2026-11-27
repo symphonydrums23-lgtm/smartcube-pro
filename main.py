@@ -19,6 +19,7 @@ BRT = ZoneInfo("America/Sao_Paulo")
 _FILA_ABERTURA = []
 _NONCES_USADOS = set()
 _NONCES_EXPIRACAO = {}
+FILA_LOCK = threading.RLock()
 
 def now_brt():
     return datetime.now(BRT)
