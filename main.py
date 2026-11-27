@@ -785,78 +785,77 @@ def normalizar_box(box):
 
 @app.post("/api/tablet/entrega")
 def tablet_entrega(payload: dict, request: Request = None, tablet: dict = Depends(verificar_tablet_token)):
-    with FILE_LOCK:
-        dados = load_json(ARQ_DADOS, {"total_boxes":16,"lista":[],"historico":[]})
-        # ETAPA 1.4 - Condomínio vem do TOKEN do tablet, nunca do payload
-        condominio_id = str(getattr(request.state, "tablet_condominio_id", "") or tablet.get("condominio_id") or "").strip()
-        if not condominio_id or condominio_id == "1":
-            raise HTTPException(status_code=400, detail="Tablet não travado. Configure o condomínio no tablet.")
-        tamanho_solicitado = str(payload.get("tamanho","P")).upper() or "P"
-        cond_config = get_cond_config(condominio_id)
-        box_escolhido, tamanho_final, foi_upgrade = get_box_livre(dados, condominio_id, tamanho_solicitado, cond_config)
-        if not box_escolhido:
-            raise HTTPException(status_code=409, detail=f"SEM_ESPACO_{tamanho_solicitado}")
-        # TRAVA DUPLA FACE: 05 já ocupado = 05 inteiro ocupado, não só F ou V
-                      # TRAVA DUPLA FACE: 05 já ocupado = 05 inteiro ocupado, não só F ou V
-        box_escolhido = normalizar_box(box_escolhido)
-        ocupado = any(str(x.get("condominio_id"))==condominio_id and normalizar_box(x.get("box"))==box_escolhido for x in dados.get("lista",[]))
-        if ocupado:
-            raise HTTPException(status_code=409, detail=f"Box {box_escolhido} já ocupado. Aguarde retirada pela porta interna.")
-        existentes_cod = set(str(x.get("codigo_retirada","")) for x in dados.get("lista",[]))
-        existentes_qr = set(str(x.get("qr_code","")) for x in dados.get("lista",[]))
-        codigo_morador = ""
-        for _ in range(20):
-            codigo_morador = f"{secrets.randbelow(900000)+100000:06d}"
-            if codigo_morador not in existentes_cod:
-                break
-        qr_morador = ""
-        for _ in range(20):
-            qr_morador = f"SC-RET-{secrets.token_hex(6).upper()}"
-            if qr_morador not in existentes_qr:
-                break
-        # CORRIGIDO: protocolo sempre gerado no servidor, nunca aceita do frontend
-        protocolo_entregador = f"SC-ENT-{condominio_id}-{int(time.time())}-{secrets.token_hex(3).upper()}"
-        nova = {
-            "box": str(box_escolhido).zfill(2),
-            "condominio_id": condominio_id,
-            "face": "dupla",
-            "porta_entrega": "F",
-            "porta_retirada": "V",
-            "bloco": payload.get("bloco",""),
-            "apartamento": payload.get("apartamento") or payload.get("apto",""),
-            "codigo": codigo_morador,
-            "codigo_retirada": codigo_morador,
-            "qr_code": qr_morador,
-            "protocolo": protocolo_entregador,
-            "data": now_brt().strftime("%d/%m/%Y"),
-            "hora": now_brt().strftime("%H:%M"),
-            "created_at": now_brt().isoformat(),
-            "expira_em": (now_brt()+timedelta(hours=72)).isoformat()
-        }
-        if foi_upgrade:
-            for bx in (cond_config.get("boxes_lista",[]) if cond_config else []):
-                if normalizar_box(bx["numero"]) == box_escolhido:
-                    nova["tamanho_real"]=bx["tamanho"]
+    with FILA_LOCK:
+        with FILE_LOCK:
+            dados = load_json(ARQ_DADOS, {"total_boxes":16,"lista":[],"historico":[]})
+            # ETAPA 1.4 - Condomínio vem do TOKEN do tablet, nunca do payload
+            condominio_id = str(getattr(request.state, "tablet_condominio_id", "") or tablet.get("condominio_id") or "").strip()
+            if not condominio_id or condominio_id == "1":
+                raise HTTPException(status_code=400, detail="Tablet não travado. Configure o condomínio no tablet.")
+            tamanho_solicitado = str(payload.get("tamanho","P")).upper() or "P"
+            cond_config = get_cond_config(condominio_id)
+            box_escolhido, tamanho_final, foi_upgrade = get_box_livre(dados, condominio_id, tamanho_solicitado, cond_config)
+            if not box_escolhido:
+                raise HTTPException(status_code=409, detail=f"SEM_ESPACO_{tamanho_solicitado}")
+            # TRAVA DUPLA FACE: 05 já ocupado = 05 inteiro ocupado, não só F ou V
+            box_escolhido = normalizar_box(box_escolhido)
+            ocupado = any(str(x.get("condominio_id"))==condominio_id and normalizar_box(x.get("box"))==box_escolhido for x in dados.get("lista",[]))
+            if ocupado:
+                raise HTTPException(status_code=409, detail=f"Box {box_escolhido} já ocupado. Aguarde retirada pela porta interna.")
+            existentes_cod = set(str(x.get("codigo_retirada","")) for x in dados.get("lista",[]))
+            existentes_qr = set(str(x.get("qr_code","")) for x in dados.get("lista",[]))
+            codigo_morador = ""
+            for _ in range(20):
+                codigo_morador = f"{secrets.randbelow(900000)+100000:06d}"
+                if codigo_morador not in existentes_cod:
                     break
-        else:
-            nova["tamanho_real"]=tamanho_solicitado
-        dados["lista"].append(nova)
-        save_json(ARQ_DADOS, dados)
+            qr_morador = ""
+            for _ in range(20):
+                qr_morador = f"SC-RET-{secrets.token_hex(6).upper()}"
+                if qr_morador not in existentes_qr:
+                    break
+            # CORRIGIDO: protocolo sempre gerado no servidor, nunca aceita do frontend
+            protocolo_entregador = f"SC-ENT-{condominio_id}-{int(time.time())}-{secrets.token_hex(3).upper()}"
+            nova = {
+                "box": str(box_escolhido).zfill(2),
+                "condominio_id": condominio_id,
+                "face": "dupla",
+                "porta_entrega": "F",
+                "porta_retirada": "V",
+                "bloco": payload.get("bloco",""),
+                "apartamento": payload.get("apartamento") or payload.get("apto",""),
+                "codigo": codigo_morador,
+                "codigo_retirada": codigo_morador,
+                "qr_code": qr_morador,
+                "protocolo": protocolo_entregador,
+                "data": now_brt().strftime("%d/%m/%Y"),
+                "hora": now_brt().strftime("%H:%M"),
+                "created_at": now_brt().isoformat(),
+                "expira_em": (now_brt()+timedelta(hours=72)).isoformat()
+            }
+            if foi_upgrade:
+                for bx in (cond_config.get("boxes_lista",[]) if cond_config else []):
+                    if normalizar_box(bx["numero"]) == box_escolhido:
+                        nova["tamanho_real"]=bx["tamanho"]
+                        break
+            else:
+                nova["tamanho_real"]=tamanho_solicitado
+            dados["lista"].append(nova)
+            save_json(ARQ_DADOS, dados)
 
-        # PATCH 29 - Entrega agora gera comando pro ESP32, igual a retirada faz
-        nonce_entrega = f"ENT-{condominio_id}-{nova['box']}-{int(time.time())}-{secrets.token_hex(3).upper()}"
-        registrar_auditoria("ENTREGA_TABLET", detalhes=f"Box {nova['box']} Bloco:{nova['bloco']} Apto:{nova['apartamento']} {tamanho_solicitado}->{nova['tamanho_real']} Prot {nova['protocolo']} Cond {condominio_id} Nonce {nonce_entrega}", condominio_id=condominio_id, request=request)
-        _FILA_ABERTURA.append({
-            "box": nova["box"],
-            "condominio_id": condominio_id,
-            "nonce": nonce_entrega,
-            "origem": "ENTREGA_TABLET",
-            "lado": "F",
-            "acao": "ENTREGA",
-            "criado_em": now_brt().isoformat(),
-        })
-        return {"ok": True, "protocolo": nova["protocolo"], "box": nova["box"], "codigo": codigo_morador, "qr_code": qr_morador, "tamanho_solicitado": tamanho_solicitado, "tamanho_real": nova["tamanho_real"], "upgrade": foi_upgrade, "bloco": nova["bloco"], "apartamento": nova["apartamento"], "nonce": nonce_entrega}
-
+            # PATCH 29 - Entrega agora gera comando pro ESP32, igual a retirada faz
+            nonce_entrega = f"ENT-{condominio_id}-{nova['box']}-{int(time.time())}-{secrets.token_hex(3).upper()}"
+            registrar_auditoria("ENTREGA_TABLET", detalhes=f"Box {nova['box']} Bloco:{nova['bloco']} Apto:{nova['apartamento']} {tamanho_solicitado}->{nova['tamanho_real']} Prot {nova['protocolo']} Cond {condominio_id} Nonce {nonce_entrega}", condominio_id=condominio_id, request=request)
+            _FILA_ABERTURA.append({
+                "box": nova["box"],
+                "condominio_id": condominio_id,
+                "nonce": nonce_entrega,
+                "origem": "ENTREGA_TABLET",
+                "lado": "F",
+                "acao": "ENTREGA",
+                "criado_em": now_brt().isoformat(),
+            })
+            return {"ok": True, "protocolo": nova["protocolo"], "box": nova["box"], "codigo": codigo_morador, "qr_code": qr_morador, "tamanho_solicitado": tamanho_solicitado, "tamanho_real": nova["tamanho_real"], "upgrade": foi_upgrade, "bloco": nova["bloco"], "apartamento": nova["apartamento"], "nonce": nonce_entrega}
 @app.post("/api/tablet/retirada")
 async def tablet_retirada(payload: dict, request: Request = None, tablet: dict = Depends(verificar_tablet_token)):
     with FILE_LOCK:
