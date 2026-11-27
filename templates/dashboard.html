@@ -372,7 +372,23 @@ async function carregarHist(){
   try{
     let r=await fetchAuth(API_BASE+'/api/dashboard/dados?condominio='+(document.getElementById('filtroCond')?.value||'1'));
     let d=await r.json();
-    HIST_CACHE=[...(d.lista||[]).map(x=>({...x,_tipo:'entrega'})), ...(d.historico||[]).map(x=>({...x,_tipo:'retirada'}))];
+    let todos=[...(d.lista||[]).map(x=>({...x,_tipo:'entrega'})), ...(d.historico||[]).map(x=>({...x,_tipo:'retirada'}))];
+    // --- FILTRO PERÍODO + DATA - CORRIGIDO v5.9 ---
+    const periodo=document.getElementById('filtroPeriodoHist')?.value||'mes';
+    const dataFiltro=document.getElementById('filtroDataHist')?.value||'';
+    const hoje=new Date(); hoje.setHours(0,0,0,0);
+    HIST_CACHE=todos.filter(x=>{
+      const raw=(x.data||x.created_at||x.data_retirada||'').slice(0,10);
+      if(!raw) return true;
+      if(dataFiltro && raw!==dataFiltro) return false;
+      if(periodo==='todos') return true;
+      const dt=new Date(raw+'T00:00:00');
+      if(periodo==='hoje') return dt.getTime()===hoje.getTime();
+      if(periodo==='7dias') return (hoje-dt)<=6*86400000 && dt<=hoje;
+      if(periodo==='mes') return dt.getFullYear()===hoje.getFullYear() && dt.getMonth()===hoje.getMonth();
+      if(periodo==='ano') return dt.getFullYear()===hoje.getFullYear();
+      return true;
+    });
     renderHist();
   }catch(e){}
 }
