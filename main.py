@@ -255,9 +255,15 @@ def load_json(path, default):
 
 def save_json(path, data):
     full_path = os.path.join(BASE_DIR, path)
+    # CORRIGIDO ETAPA 2: escrita atômica - escreve em temp + replace
+    # Se desligar no meio, o arquivo original fica intacto, nunca fica pela metade
     with FILE_LOCK:
-        with open(full_path,'w',encoding='utf-8') as f:
-            json.dump(data,f,ensure_ascii=False,indent=2)
+        tmp_path = full_path + ".tmp"
+        with open(tmp_path, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, full_path)
 
 ARQ_TOKENS = "tokens.json"; ARQ_DADOS = "dashboard_dados.json"; ARQ_KEYS = "api_keys.json"
 ARQ_AUDIT = "auditoria.json"; ARQ_CONDS = "condominios.json"; ARQ_MORS = "moradores.json"
