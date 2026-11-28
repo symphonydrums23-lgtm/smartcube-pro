@@ -1833,6 +1833,15 @@ def esp32_confirmar(payload: dict, request: Request, _esp: bool = Depends(verifi
                             dados["lista"] = nova_lista
                             dados["historico"].append(achado)
                             save_json(ARQ_DADOS, dados)
+                elif acao_cmd == "ENTREGA":
+                    with FILE_LOCK:
+                        dados = load_json(ARQ_DADOS, {"total_boxes":16,"lista":[],"historico":[]})
+                        for item in dados.get("lista", []):
+                            if str(item.get("condominio_id")) == str(c["condominio_id"]) and str(item.get("box")).zfill(2) == str(c["box"]).zfill(2):
+                                item["status"] = "ENTREGUE_CONFIRMADO"
+                                item["prova_fisica"] = {"porta_aberta": porta_aberta, "sensor_abertura": sensor, "reed": reed}
+                                break
+                        save_json(ARQ_DADOS, dados)
                 registrar_auditoria("ABERTURA_ESP32_CONFIRMADA", detalhes=f"Box {c['box']} Cond {c['condominio_id']} Acao {acao_cmd} Nonce {nonce} Prova {porta_aberta}/{sensor}/{reed}", condominio_id=c["condominio_id"], request=request)
                 return {"ok": True, "box": c["box"], "acao": acao_cmd}
         raise HTTPException(404, "Nonce não encontrado ou expirado")
