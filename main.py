@@ -431,7 +431,7 @@ def check_rate_limit(request: Request):
     return ip
 
 def registrar_auditoria(acao, usuario="sistema", detalhes="", condominio_id="", request: Request = None):
-    # Nunca apaga log antigo. Nuvem aguenta, arquivo local também até migrar.
+    # CORRIGIDO ETAPA 5: rotação - mantém só últimos 30 dias / máx 5000 logs
     logs = load_json(ARQ_AUDIT, [])
     ip = "sistema"
     user_agent = ""
@@ -439,13 +439,11 @@ def registrar_auditoria(acao, usuario="sistema", detalhes="", condominio_id="", 
     caminho = ""
     if request:
         if request.client:
-            # Se estiver atrás de proxy na nuvem, pega o IP real
             ip = request.headers.get("x-forwarded-for", request.client.host).split(",")[0].strip()
         user_agent = request.headers.get("user-agent", "")[:200]
         metodo = request.method
         caminho = str(request.url.path)
 
-    # Se veio "sistema" mas tem token, tenta identificar quem é
     if usuario in ("sistema", "", None) and request:
         try:
             tok = request.cookies.get("sc_token") or request.headers.get("x-token") or ""
@@ -470,8 +468,18 @@ def registrar_auditoria(acao, usuario="sistema", detalhes="", condominio_id="", 
         "caminho": caminho,
     }
     logs.append(registro)
+
+    # ROTAÇÃO: apaga log com mais de 30 dias
+    try:
+        limite = now_brt() - timedelta(days=30)
+        logs = [l for l in logs if datetime.fromisoformat(l.get("timestamp", now_brt().isoformat())) >= limite]
+    except Exception:
+        pass
+    # Trava de segurança: nunca deixa passar de 5000
+    if len(logs) > 5000:
+        logs = logs[-5000:]
+
     save_json(ARQ_AUDIT, logs)
-    # Linha pronta pra nuvem (Cloud Logging / CloudWatch lê esse print como JSON)
     print(f"[AUDIT] {registro}", flush=True)
     return registro
 
