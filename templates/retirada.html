@@ -124,7 +124,7 @@ async function validarCodigo(){
   esconderErro();
   if(!cod || cod.length < 3){ mostrarErro('Digite o código'); return; }
   // MARQUINHOS - validacao rigorosa: 6 digitos OU SC-RET-... . Rejeita protocolo de entregador.
-  const isSeisDigitos = /^\d{6}$/.test(cod);
+  const isSeisDigitos = /^[A-Z0-9]{6}$/.test(cod);
   const isRet = /^SC-RET-[A-Z0-9-]+$/.test(cod);
   if(!isSeisDigitos && !isRet){
     mostrarErro('❌ Código inválido. Use 6 dígitos ou SC-RET-...');
