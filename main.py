@@ -1126,12 +1126,15 @@ def atualizar_cond(cond_id: str, payload: dict, request: Request = None, token: 
     raise HTTPException(404)
 
 def validar_senha_admin(senha_fornecida: str) -> bool:
-    if not senha_fornecida: return False
-    if senha_fornecida == ADMIN_PASS: return True
+    if not senha_fornecida:
+        return False
+    # CORRIGIDO ETAPA 3: só compara por hash PBKDF2, nunca em texto puro
+    # ADMIN_PASS agora deve ser o HASH, não a senha pura
+    # Gere com: python -c "import hashlib,binascii,os; s=os.urandom(16); h=hashlib.pbkdf2_hmac('sha256',b'SUA_SENHA',s,100000); print(binascii.hexlify(s+h).decode())"
     try:
-        if verificar_senha(ADMIN_PASS, senha_fornecida): return True
-    except: pass
-    return False
+        return verificar_senha(ADMIN_PASS, senha_fornecida)
+    except Exception:
+        return False
 
 @app.post("/api/condominios/{cond_id}/excluir")
 def excluir_cond_com_senha(cond_id: str, payload: dict, request: Request, token: str = Depends(requer_auth)):
