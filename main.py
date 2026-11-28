@@ -508,6 +508,7 @@ def limpar_retencao():
 def health():
     limpar_retencao()
     return {"ok": True, "status": "online", "versao": "v5.8.5-build-11-11-2026-API-LIVRE-CONDFY", "time": now_brt().isoformat()}
+
 @app.get("/api/auditoria")
 def listar_auditoria(request: Request, token: str = Depends(requer_auth), condominio_id: str = "", limite: int = 200):
     # 2.3 - Só admin vê auditoria completa
@@ -516,10 +517,18 @@ def listar_auditoria(request: Request, token: str = Depends(requer_auth), condom
     if usuario not in ("admin", ADMIN_USER):
         raise HTTPException(status_code=403, detail="Acesso à auditoria restrito ao admin")
 
+    # FIX 6 - Condomínio vem do TOKEN, nunca do parâmetro solto
+    condominio_token = str(info_token.get("condominio_id") or "").strip()
+    condominio_final = condominio_token or str(condominio_id or "").strip()
+    if not condominio_final or condominio_final == "1":
+        raise HTTPException(400, "Sessão sem condomínio. Faça login novamente selecionando o condomínio.")
+    # Se tentarem pedir outro condomínio diferente do token, bloqueia
+    if condominio_id and str(condominio_id) != condominio_final and condominio_token:
+        raise HTTPException(403, "Você só pode ver a auditoria do seu condomínio")
+
     logs = load_json(ARQ_AUDIT, [])
-    # Filtra por condomínio se pedir, senão traz tudo mas só pro admin
-    if condominio_id:
-        logs = [l for l in logs if str(l.get("condominio_id","")) == str(condominio_id)]
+    # Sempre filtra - nunca traz tudo
+    logs = [l for l in logs if str(l.get("condominio_id", "")) == str(condominio_final)]
     return logs[::-1][:min(limite, 500)]
 
 @app.middleware("http")
