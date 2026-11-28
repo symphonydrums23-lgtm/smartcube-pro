@@ -37,7 +37,33 @@ body::before{content:'';position:fixed;top:-20%;left:50%;transform:translateX(-5
 <body>
 <div class="wrap">
 <div class="card step active" id="s1"><div class="progress"><div class="dot active"></div><div class="dot"></div></div><div class="icon-circle">🔑</div><div class="h1">Retirar<br>encomenda</div><div class="sub">Digite o código que recebeu no App</div><div class="field"><label class="sr-only" for="codigo">Código de retirada</label><span aria-hidden="true">🔒</span><input id="codigo" placeholder="CÓDIGO  •  Ex: 123456 ou SC-RET-..." maxlength="20" required aria-required="true" autocomplete="one-time-code" inputmode="text"></div>
-<div id="tecladoRetirada" style="display:grid; grid-template-columns: repeat(3,1fr); gap:8px; margin-bottom:10px;">
+<div id="tecladoRetirada" style="display:grid; grid-template-columns: repeat(5,1fr); gap:6px; margin-bottom:10px;">
+  <button type="button" class="tecla" onclick="teclar('A')">A</button>
+  <button type="button" class="tecla" onclick="teclar('B')">B</button>
+  <button type="button" class="tecla" onclick="teclar('C')">C</button>
+  <button type="button" class="tecla" onclick="teclar('D')">D</button>
+  <button type="button" class="tecla" onclick="teclar('E')">E</button>
+  <button type="button" class="tecla" onclick="teclar('F')">F</button>
+  <button type="button" class="tecla" onclick="teclar('G')">G</button>
+  <button type="button" class="tecla" onclick="teclar('H')">H</button>
+  <button type="button" class="tecla" onclick="teclar('I')">I</button>
+  <button type="button" class="tecla" onclick="teclar('J')">J</button>
+  <button type="button" class="tecla" onclick="teclar('K')">K</button>
+  <button type="button" class="tecla" onclick="teclar('L')">L</button>
+  <button type="button" class="tecla" onclick="teclar('M')">M</button>
+  <button type="button" class="tecla" onclick="teclar('N')">N</button>
+  <button type="button" class="tecla" onclick="teclar('O')">O</button>
+  <button type="button" class="tecla" onclick="teclar('P')">P</button>
+  <button type="button" class="tecla" onclick="teclar('Q')">Q</button>
+  <button type="button" class="tecla" onclick="teclar('R')">R</button>
+  <button type="button" class="tecla" onclick="teclar('S')">S</button>
+  <button type="button" class="tecla" onclick="teclar('T')">T</button>
+  <button type="button" class="tecla" onclick="teclar('U')">U</button>
+  <button type="button" class="tecla" onclick="teclar('V')">V</button>
+  <button type="button" class="tecla" onclick="teclar('W')">W</button>
+  <button type="button" class="tecla" onclick="teclar('X')">X</button>
+  <button type="button" class="tecla" onclick="teclar('Y')">Y</button>
+  <button type="button" class="tecla" onclick="teclar('Z')">Z</button>
   <button type="button" class="tecla" onclick="teclar('1')">1</button>
   <button type="button" class="tecla" onclick="teclar('2')">2</button>
   <button type="button" class="tecla" onclick="teclar('3')">3</button>
@@ -47,8 +73,9 @@ body::before{content:'';position:fixed;top:-20%;left:50%;transform:translateX(-5
   <button type="button" class="tecla" onclick="teclar('7')">7</button>
   <button type="button" class="tecla" onclick="teclar('8')">8</button>
   <button type="button" class="tecla" onclick="teclar('9')">9</button>
-  <button type="button" class="tecla" onclick="apagarTecla()">⌫</button>
   <button type="button" class="tecla" onclick="teclar('0')">0</button>
+  <button type="button" class="tecla" onclick="teclar('-')">-</button>
+  <button type="button" class="tecla" onclick="apagarTecla()">⌫</button>
   <button type="button" class="tecla" onclick="limparTecla()">C</button>
 </div>
 <style>
@@ -197,8 +224,8 @@ async function validarCodigo(){
 
 function teclar(n){
   let el = document.getElementById('codigo');
-  if(el.value.length >= 6) return;
-  if(!/^\d$/.test(n)) return;
+  if(el.value.length >= 20) return;
+  if(!/^[A-Z0-9-]$/.test(n)) return;
   el.value += n;
 }
 function apagarTecla(){
