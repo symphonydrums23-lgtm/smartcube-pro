@@ -459,7 +459,20 @@ function abrirVencidas(){
 function abrirRetiradas(){TIPO_ATUAL='retiradas';abrirModalLista(DADOS?.historico||[],'Retiradas');}
 function abrirModalLista(lista,titulo){let modal=document.getElementById('modal');let body=document.getElementById('modalBody');DADOS_FILTRADOS=lista;document.getElementById('modalTitulo').innerText=titulo;document.getElementById('modalSub').innerText=`${lista.length} registros`;body.innerHTML=`<table class="tabela"><thead><tr><th>Protocolo</th><th>Bloco/Apto</th><th>Box</th><th>Data</th><th>Código</th></tr></thead><tbody>${lista.map(i=>`<tr><td>${i.protocolo||i.codigo}</td><td>${i.bloco||''} ${i.apartamento||i.apto||''}</td><td>${i.box}</td><td>${i.data||''} ${i.hora||''}</td><td>${i.codigo_retirada||i.codigo||''}</td></tr>`).join('')}</tbody></table>`;modal.style.display='flex';}
 function fecharModal(){document.getElementById('modal').style.display='none';}
-function gerarCSV(){if(!DADOS_FILTRADOS.length)return;let csv='Protocolo,Bloco,Apto,Box,Data,Codigo\n'+DADOS_FILTRADOS.map(i=>`${i.protocolo||i.codigo},${i.bloco||''},${i.apartamento||i.apto||''},${i.box},${i.data||''},${i.codigo_retirada||i.codigo||''}`).join('\n');let blob=new Blob([csv],{type:'text/csv'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='relatorio.csv';a.click();}
+function csvEscape(v){
+  let s = String(v ?? '');
+  if(/^[=+\-@\t\r|%]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g,'""') + '"';
+}
+function gerarCSV(){
+  if(!DADOS_FILTRADOS.length) return;
+  let csv='Protocolo,Bloco,Apto,Box,Data,Codigo\n'+DADOS_FILTRADOS.map(i=>[i.protocolo||i.codigo, i.bloco||'', i.apartamento||i.apto||'', i.box, i.data||'', i.codigo_retirada||i.codigo||''].map(csvEscape).join(',')).join('\n');
+  let blob=new Blob(['\ufeff'+csv],{type:'text/csv'});
+  let a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='relatorio.csv';
+  a.click();
+}
 function gerarPDF(){if(!DADOS_FILTRADOS.length)return;const {jsPDF}=window.jspdf;let doc=new jsPDF();doc.text(document.getElementById('modalTitulo').innerText,10,10);doc.autoTable({head:[['Protocolo','Bloco/Apto','Box','Data']],body:DADOS_FILTRADOS.map(i=>[i.protocolo||i.codigo,`${i.bloco||''} ${i.apartamento||''}`,i.box,i.data||'']),startY:20});doc.save('relatorio.pdf');}
 function aplicarFiltroData(){}
 function limparFiltro(){document.getElementById('dataDe').value='';document.getElementById('dataAte').value='';}
