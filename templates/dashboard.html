@@ -190,6 +190,13 @@ let HIST_CACHE = [];
 let HIST_TIPO = 'todos';
 let DADOS_FILTRADOS = [];
 let TIPO_ATUAL = '';
+
+function escapeHtml(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// CORRIGIDO ETAPA 6: token só em cookie HttpOnly...
+function authHeader(){ return {}; }
 // CORRIGIDO ETAPA 6: token só em cookie HttpOnly - JS não enxerga, não tem mais localStorage
 function authHeader(){ return {}; }
 function authHeadersJson(){ return {'Content-Type':'application/json'}; }
