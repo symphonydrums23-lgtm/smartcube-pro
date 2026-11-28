@@ -21,6 +21,29 @@ _NONCES_USADOS = set()
 _NONCES_EXPIRACAO = {}
 FILA_LOCK = threading.RLock()
 
+# CORRIGIDO ETAPA 4: limpeza automática de nonce a cada 5 min
+def _limpeza_nonces_loop():
+    while True:
+        try:
+            time.sleep(300)  # 5 min
+            agora_ts = time.time()
+            with FILA_LOCK:
+                # Nonces do ESP32 expirados
+                for n in list(_NONCES_EXPIRACAO.keys()):
+                    if _NONCES_EXPIRACAO[n] < agora_ts:
+                        _NONCES_USADOS.discard(n)
+                        del _NONCES_EXPIRACAO[n]
+                # Comandos de abertura do tablet expirados (30s)
+                for k in list(_COMANDOS_ABERTURA.keys()):
+                    if agora_ts - _COMANDOS_ABERTURA[k] > 30:
+                        _COMANDOS_ABERTURA.pop(k, None)
+                # Comandos na fila há mais de 60s - não deixa fila velha
+                _FILA_ABERTURA[:] = [
+                    c for c in _FILA_ABERTURA
+                    if time.time() - datetime.fromisoformat(c.get("criado_em", now_brt().isoformat())).timestamp() <= 60
+                ]
+        except Exception:
+            pass
 def now_brt():
     return datetime.now(BRT)
 
