@@ -1405,19 +1405,23 @@ def dashboard_dados(condominio: str = "1", token: str = Depends(requer_auth)):
 def auth_login(payload: dict, request: Request):
     ip = check_rate_limit(request)
     usuario = payload.get("usuario","").strip(); senha = payload.get("senha","")
+    condominio_id = str(payload.get("condominio_id") or payload.get("condominio") or "").strip()
+    if not condominio_id:
+        raise HTTPException(400, "Selecione o condomínio")
     if usuario == ADMIN_USER and verificar_senha(ADMIN_PASS, senha):
         LOGIN_TENTATIVAS[ip].clear()
         token = "sc_" + secrets.token_urlsafe(32)
-        TOKENS_VALIDOS[token] = {"user": usuario,"expires": now_brt() + timedelta(hours=8),"ip": ip}
+        TOKENS_VALIDOS[token] = {"user": usuario, "condominio_id": condominio_id, "expires": now_brt() + timedelta(hours=8), "ip": ip}
         save_tokens()
-        registrar_auditoria("LOGIN_SUCESSO", usuario=usuario, request=request)
-        resp = JSONResponse({"ok": True, "expires_in": 28800})
+        registrar_auditoria("LOGIN_SUCESSO", usuario=usuario, detalhes=f"Cond {condominio_id}", request=request)
+        resp = JSONResponse({"ok": True, "expires_in": 28800, "condominio_id": condominio_id})
         resp.set_cookie(key="sc_token", value=token, httponly=True, max_age=28800, samesite="Lax", path="/")
+        resp.set_cookie(key="sc_condominio_id", value=condominio_id, max_age=28800, samesite="Lax", path="/")
         return resp
     LOGIN_TENTATIVAS[ip].append(time.time())
-    registrar_auditoria("LOGIN_FALHA", usuario=usuario, detalhes=f"Tentativa falha IP {ip}", request=request)
+    registrar_auditoria("LOGIN_FALHA", usuario=usuario, detalhes=f"Tentativa falha IP {ip} Cond {condominio_id}", request=request)
     raise HTTPException(401, "Usuário ou senha inválido")
-
+    
 @app.post("/api/auth/logout")
 def auth_logout(request: Request):
     t = request.cookies.get("sc_token") or request.headers.get("x-token") or ""
