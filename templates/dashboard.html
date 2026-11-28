@@ -412,7 +412,6 @@ async function carregarHist(){
     renderHist();
   }catch(e){}
 }
-function setHistTipo(t){HIST_TIPO=t;document.querySelectorAll('.tab-hist button').forEach(b=>b.classList.remove('active'));document.getElementById('btnHist'+t.charAt(0).toUpperCase()+t.slice(1)).classList.add('active');if(t=='todos')document.getElementById('btnHistTodos').classList.add('active');renderHist();}
 function renderHist(){
   let tbody=document.getElementById('histLista');
   if(!tbody) return;
@@ -428,10 +427,10 @@ function renderHist(){
     let box=item.box||'--';
     let codigo=item.codigo_retirada||item.codigo||prot;
     let status=item._tipo=='entrega'?'<span class="badge badge-ocup">Aguardando</span>':'<span class="badge badge-ret">Retirado</span>';
-    return `<tr><td>${prot}</td><td>${dataEnt}</td><td>${dataRet}</td><td>${blocoApto}</td><td>${box}</td><td><div class="qr-mini">${codigo.substring(0,8)}</div></td><td>${status}</td><td>${item.tempo||'--'}</td></tr>`;
+    return `<tr><td>${escapeHtml(prot)}</td><td>${escapeHtml(dataEnt)}</td><td>${escapeHtml(dataRet)}</td><td>${escapeHtml(blocoApto)}</td><td>${escapeHtml(box)}</td><td><div class="qr-mini">${escapeHtml(String(codigo).substring(0,8))}</div></td><td>${status}</td><td>${escapeHtml(item.tempo||'--')}</td></tr>`;
   }).join('');
 }
-async function carregarAuditoria(){try{let r=await fetchAuth(API_BASE+'/api/auditoria');let logs=await r.json();let div=document.getElementById('auditLista');if(div)div.innerHTML=logs.slice(0,50).map(l=>`<div style="font-size:10px;padding:6px;border-bottom:1px solid #eee"><b>${l.data}</b> - ${l.acao} - ${l.usuario} - ${l.ip} - ${l.detalhes}</div>`).join('');}catch(e){}}
+async function carregarAuditoria(){try{let r=await fetchAuth(API_BASE+'/api/auditoria');let logs=await r.json();let div=document.getElementById('auditLista');if(div)div.innerHTML=logs.slice(0,50).map(l=>`<div style="font-size:10px;padding:6px;border-bottom:1px solid #eee"><b>${escapeHtml(l.data)}</b> - ${escapeHtml(l.acao)} - ${escapeHtml(l.usuario)} - ${escapeHtml(l.ip)} - ${escapeHtml(l.detalhes)}</div>`).join('');}catch(e){}}
 function abrirCompartimentos(){let modal=document.getElementById('modal');let body=document.getElementById('modalBody');if(!modal||!body)return;document.getElementById('modalTitulo').innerText='Compartimentos - Abertura Remota';document.getElementById('modalSub').innerText='Manutenção / Emergência - Logado na auditoria';let total=DADOS?.total_boxes||16;let lista=DADOS?.lista||[];let ocupadosSet=new Set(lista.map(x=>String(x.box).padStart(2,'0')));body.innerHTML=`<div class="grid-box">${Array.from({length:total},(_,i)=>{let num=i+1;let boxStr=String(num).padStart(2,'0');let ocup=ocupadosSet.has(boxStr)||ocupadosSet.has(String(num));let isTablet=boxStr=='03';return `<div class="box-item ${ocup?'ocupado':'livre'}" style="${isTablet?'border-color:#DC2626;background:#FEF2F2':''}"><b>Box ${boxStr} ${isTablet?'🔒 TABLET':''}</b><div style="font-size:10px;margin-top:4px">${isTablet?'Reservado Tablet':(ocup?'Ocupado':'Livre')}</div><button onclick="abrirRemoto('${boxStr}')" ${isTablet?'disabled':''} style="margin-top:8px;background:${isTablet?'#9CA3AF':(ocup?'#DC2626':'#111827')};color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:10px;font-weight:700;cursor:${isTablet?'not-allowed':'pointer'};width:100%">${isTablet?'🔒 BLOQUEADO':'🔓 ABRIR REMOTO'}</button></div>`}).join('')}</div>`;modal.style.display='flex';}
 async function abrirRemoto(boxId){
   if(boxId=='03'){alert('Box 03 é do tablet, não pode abrir!');return;}
