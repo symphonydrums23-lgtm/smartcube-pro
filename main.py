@@ -924,6 +924,7 @@ def tablet_entrega(payload: dict, request: Request = None, tablet: dict = Depend
                 "criado_em": now_brt().isoformat(),
             })
             return {"ok": True, "protocolo": nova["protocolo"], "box": nova["box"], "codigo": codigo_morador, "qr_code": qr_morador, "tamanho_solicitado": tamanho_solicitado, "tamanho_real": nova["tamanho_real"], "upgrade": foi_upgrade, "bloco": nova["bloco"], "apartamento": nova["apartamento"], "nonce": nonce_entrega}
+
 @app.post("/api/tablet/retirada")
 async def tablet_retirada(payload: dict, request: Request = None, tablet: dict = Depends(verificar_tablet_token)):
     with FILA_LOCK:
@@ -947,8 +948,11 @@ async def tablet_retirada(payload: dict, request: Request = None, tablet: dict =
                 raise HTTPException(status_code=403, detail="Código pertence a outro condomínio")
             if not achado:
                 raise HTTPException(status_code=404, detail="Código não encontrado")
+            # FIX 8 - Código só vale se a entrega já foi CONFIRMADA pela porta
             if achado.get("status") == "AGUARDANDO_CONFIRMACAO_PORTA":
                 raise HTTPException(status_code=409, detail="Retirada já em andamento, aguarde confirmação da porta")
+            if achado.get("status") != "ENTREGUE_CONFIRMADO":
+                raise HTTPException(status_code=409, detail="Entrega ainda não foi confirmada pela porta. Aguarde o entregador fechar a porta.")
 
             # CORRIGIDO: não tira da lista ainda. Marca como pendente
             # e joga na fila igual o admin faz. Só o /api/esp32/confirmar
