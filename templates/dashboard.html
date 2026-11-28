@@ -464,6 +464,11 @@ function csvEscape(v){
   if(/^[=+\-@\t\r|%]/.test(s)) s = "'" + s;
   return '"' + s.replace(/"/g,'""') + '"';
 }
+function csvEscape(v){
+  let s = String(v ?? '');
+  if(/^[=+\-@\t\r|%]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g,'""') + '"';
+}
 function gerarCSV(){
   if(!DADOS_FILTRADOS.length) return;
   let csv='Protocolo,Bloco,Apto,Box,Data,Codigo\n'+DADOS_FILTRADOS.map(i=>[i.protocolo||i.codigo, i.bloco||'', i.apartamento||i.apto||'', i.box, i.data||'', i.codigo_retirada||i.codigo||''].map(csvEscape).join(',')).join('\n');
