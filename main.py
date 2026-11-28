@@ -955,6 +955,7 @@ def destravar_retiradas_expiradas():
         
 @app.post("/api/tablet/retirada")
 async def tablet_retirada(payload: dict, request: Request = None, tablet: dict = Depends(verificar_tablet_token)):
+    destravar_retiradas_expiradas()
     with FILA_LOCK:
         with FILE_LOCK:
             dados = load_json(ARQ_DADOS, {"total_boxes": 16, "lista": [], "historico": []})
@@ -1002,7 +1003,7 @@ async def tablet_retirada(payload: dict, request: Request = None, tablet: dict =
             save_json(ARQ_DADOS, dados)
             registrar_auditoria("RETIRADA_TABLET_SOLICITADA", detalhes=f"Box {achado.get('box')} Cond {condominio_tablet} Nonce {nonce} Aguardando porta", condominio_id=condominio_tablet, request=request)
             return {"ok": True, "box": achado.get("box"), "condominio_id": condominio_tablet, "nonce": nonce, "aguardando_confirmacao": True}
-
+            
 @app.post("/api/tablet/deposito-interno")
 def deposito_interno(request: Request, dados: dict, tablet: dict = Depends(verificar_tablet_token)):
     condominio_id = str(request.state.tablet_condominio_id)
