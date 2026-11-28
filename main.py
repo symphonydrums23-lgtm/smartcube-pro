@@ -2148,37 +2148,40 @@ def app_listar_reclamacoes(request: Request = None, usuario: dict = Depends(veri
     else:
         filtrados = [x for x in lista if str(x.get("condominio_id")) == condominio_id and str(x.get("bloco")) == str(usuario.get("bloco")) and str(x.get("apartamento")) == str(usuario.get("apartamento") or usuario.get("apto"))]
     return {"ok": True, "reclamacoes": filtrados, "total": len(filtrados)}
+    
 @app.post("/api/app/auth/login-email")
 def app_login_email(payload: dict, request: Request):
-    condominio = str(payload.get("condominio", "1"))
+    condominio = str(payload.get("condominio_id") or payload.get("condominio") or "").strip()
+    if not condominio:
+        raise HTTPException(401, "Selecione o condomínio")
     email = str(payload.get("email", "") or payload.get("usuario", "") or "").strip().lower()
     senha = str(payload.get("senha", "")).strip()
     if not email:
         raise HTTPException(401, "Informe o e-mail")
     mors = load_json(ARQ_MORS, [])
     # Procura morador pelo e-mail - tenta nos campos mais comuns
-    mor = next((m for m in mors if str(m.get("condominio")) == condominio and str(m.get("email") or m.get("e_mail") or "").strip().lower() == email), None)
+    mor = next((m for m in mors if str(m.get("condominio_id") or m.get("condominio")) == condominio and str(m.get("email") or m.get("e_mail") or "").strip().lower() == email), None)
     # Se não achou pelo e-mail no cadastro do morador, tenta achar pelo bloco/apto via app_users
     users = get_app_users()
     u = None
     if mor:
         bloco = str(mor.get("bloco") or "")
         apto = str(mor.get("apto") or mor.get("apartamento") or "")
-        u = next((x for x in users if x.get("condominio") == condominio and x.get("bloco") == bloco and x.get("apto") == apto), None)
+        u = next((x for x in users if str(x.get("condominio_id") or x.get("condominio")) == condominio and x.get("bloco") == bloco and x.get("apto") == apto), None)
         # Se o usuário do app tiver e-mail salvo, usa ele como fonte da verdade
         if not u:
-            u = next((x for x in users if x.get("condominio") == condominio and str(x.get("email") or "").strip().lower() == email), None)
+            u = next((x for x in users if str(x.get("condominio_id") or x.get("condominio")) == condominio and str(x.get("email") or "").strip().lower() == email), None)
             if u:
                 bloco = str(u.get("bloco") or "")
                 apto = str(u.get("apto") or u.get("apartamento") or "")
     else:
         # Morador não tem e-mail no ARQ_MORS, procura direto no app_users pelo e-mail
-        u = next((x for x in users if x.get("condominio") == condominio and str(x.get("email") or "").strip().lower() == email), None)
+        u = next((x for x in users if str(x.get("condominio_id") or x.get("condominio")) == condominio and str(x.get("email") or "").strip().lower() == email), None)
         if not u:
             raise HTTPException(401, "Morador não encontrado")
         bloco = str(u.get("bloco") or "")
         apto = str(u.get("apto") or u.get("apartamento") or "")
-        mor = next((m for m in mors if str(m.get("condominio")) == condominio and str(m.get("bloco")).lower() == bloco.lower() and str(m.get("apto") or m.get("apartamento", "")).lower() == apto.lower()), None)
+        mor = next((m for m in mors if str(m.get("condominio_id") or m.get("condominio")) == condominio and str(m.get("bloco")).lower() == bloco.lower() and str(m.get("apto") or m.get("apartamento", "")).lower() == apto.lower()), None)
         if not mor:
             mor = {"nome": u.get("nome") or u.get("email") or email, "bloco": bloco, "apto": apto}
 
@@ -2189,16 +2192,16 @@ def app_login_email(payload: dict, request: Request):
     senha_ok = False
     if u.get("senha_hash"):
         senha_ok = verificar_senha(u["senha_hash"], senha)
-        elif u.get("senha"):
+    elif u.get("senha"):
         # Conta antiga sem hash: não loga, pede reset igual o /login normal
         raise HTTPException(401, "Senha antiga sem hash. Solicite reset ao síndico")
     if not senha_ok:
         registrar_auditoria("LOGIN_APP_FALHA", usuario=bloco + "/" + apto, condominio_id=condominio, request=request)
         raise HTTPException(401, "Senha inválida")
     role = u.get("role", "morador")
-    token = jwt.encode({"sub": f"{condominio}-{bloco}-{apto}", "condominio": condominio, "bloco": bloco, "apto": apto, "role": role, "nome": mor["nome"], "exp": now_brt() + timedelta(days=30)}, SECRET_JWT, algorithm="HS256")
+    token = jwt.encode({"sub": f"{condominio}-{bloco}-{apto}", "condominio_id": condominio, "condominio": condominio, "bloco": bloco, "apto": apto, "role": role, "nome": mor["nome"], "exp": now_brt() + timedelta(days=30)}, SECRET_JWT, algorithm="HS256")
     registrar_auditoria("LOGIN_APP", usuario=mor["nome"], condominio_id=condominio, request=request)
-    return {"ok": True, "token": token, "user": {"nome": mor["nome"], "role": role, "condominio": condominio, "bloco": bloco, "apto": apto, "email": email}}
+    return {"ok": True, "token": token, "user": {"nome": mor["nome"], "role": role, "condominio_id": condominio, "condominio": condominio, "bloco": bloco, "apto": apto, "email": email}}
 
 @app.post("/api/app/auth/cadastro")
 def app_cadastro(payload: dict, request: Request):
