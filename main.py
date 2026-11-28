@@ -2104,17 +2104,19 @@ def tablet_sync(payload: dict, request: Request, tablet: dict = Depends(verifica
                         resultados.append({"ok": False, "protocolo": protocolo, "erro": "Código não encontrado"})
                         continue
                     achado["status"] = "AGUARDANDO_CONFIRMACAO_PORTA"
-                    achado["nonce_retirada"] = protocolo
-                    _FILA_ABERTURA.append({
-                        "box": str(achado.get("box")).zfill(2),
-                        "condominio_id": condominio_id,
-                        "nonce": protocolo,
-                        "origem": "RETIRADA_SYNC_OFFLINE",
-                        "lado": "V",
-                        "acao": "RETIRADA",
-                        "criado_em": now_brt().isoformat(),
-                    })
-                    resultados.append({"ok": True, "protocolo": protocolo, "box": achado.get("box")})
+                        achado["nonce_retirada"] = protocolo
+                        # FIX CRITICO 4 - Salva hora que travou pra destravar em 2 min
+                        achado["aguardando_desde"] = now_brt().isoformat()
+                        _FILA_ABERTURA.append({
+                            "box": str(achado.get("box")).zfill(2),
+                            "condominio_id": condominio_id,
+                            "nonce": protocolo,
+                            "origem": "RETIRADA_SYNC_OFFLINE",
+                            "lado": "V",
+                            "acao": "RETIRADA",
+                            "criado_em": now_brt().isoformat(),
+                        })
+                        resultados.append({"ok": True, "protocolo": protocolo, "box": achado.get("box")})
                 else:
                     resultados.append({"ok": False, "protocolo": protocolo, "erro": "Tipo inválido, use ENTREGA ou RETIRADA"})
 
