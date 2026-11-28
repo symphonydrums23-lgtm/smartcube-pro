@@ -1350,25 +1350,29 @@ async def import_csv(file: UploadFile = File(...), condominio: str = Form(...), 
     return {"importados": count, "delimitador": delimiter}
 
 @app.get("/api/dashboard/dados")
-def dashboard_dados(condominio: str = "1", token: str = Depends(requer_auth)):
+def dashboard_dados(condominio: str = "", token: str = Depends(requer_auth)):
+    # FIX 3 - Condomínio vem do TOKEN logado, nunca do ?condominio=1
+    condominio_token = ""
+    try:
+        info = TOKENS_VALIDOS.get(token) or {}
+        condominio_token = str(info.get("condominio_id") or "").strip()
+    except:
+        condominio_token = ""
+    condominio_id = condominio_token or str(condominio or "").strip()
+    if not condominio_id or condominio_id == "1":
+        raise HTTPException(400, "Sessão sem condomínio. Faça login novamente selecionando o condomínio.")
+
     raw = load_json(ARQ_DADOS, {"total_boxes":16,"lista":[],"historico":[]})
     conds = load_json(ARQ_CONDS, [])
     lista_all = raw.get("lista", []); hist_all = raw.get("historico", [])
-    if str(condominio) == "1": 
-        lista=lista_all; historico=hist_all
-        total_boxes = raw.get("total_boxes",16)
-        try:
-            soma = sum(int(c.get("total_util", c.get("total_boxes",0))) for c in conds if str(c.get("id"))!="1")
-            if soma>0:
-                total_boxes=soma
-        except: pass
-    else: 
-        lista=[x for x in lista_all if str(x.get("condominio_id"))==str(condominio)]
-        historico=[x for x in hist_all if str(x.get("condominio_id"))==str(condominio)]
-        c_target = next((c for c in conds if str(c["id"])==str(condominio)), None)
-        total_boxes = int(c_target.get("total_util", c_target.get("total_boxes",16))) if c_target else int(raw.get("total_boxes",16))
-    
-    ocupados=len(lista); livres=max(0,int(total_boxes)-ocupados)
+
+    # Sem exceção para "1" - todo mundo só vê o seu condomínio
+    lista = [x for x in lista_all if str(x.get("condominio_id")) == str(condominio_id)]
+    historico = [x for x in hist_all if str(x.get("condominio_id")) == str(condominio_id)]
+    c_target = next((c for c in conds if str(c.get("id")) == str(condominio_id)), None)
+    total_boxes = int(c_target.get("total_util", c_target.get("total_boxes", 16))) if c_target else int(raw.get("total_boxes", 16))
+
+    ocupados = len(lista); livres = max(0, int(total_boxes) - ocupados)
     vencidas_lista = []
     agora = now_brt()
     for item in lista:
@@ -1388,19 +1392,20 @@ def dashboard_dados(condominio: str = "1", token: str = Depends(requer_auth)):
             pass
 
     return {
-        "total_boxes":int(total_boxes),
-        "livres":livres,
-        "ocupados":ocupados,
-        "lista":lista,
-        "historico":historico,
+        "total_boxes": int(total_boxes),
+        "livres": livres,
+        "ocupados": ocupados,
+        "lista": lista,
+        "historico": historico,
         "vencidas": len(vencidas_lista),
         "vencidas_lista": vencidas_lista,
         "retiradas_total": len(historico),
         "por_hora": raw.get("por_hora", [0]*24),
+        "condominio_id": condominio_id,
         "atualizado": now_brt().strftime("%d/%m/%Y %H:%M:%S") + " BRT",
         "timestamp": now_brt().isoformat()
     }
-
+    
 @app.post("/api/auth/login")
 def auth_login(payload: dict, request: Request):
     ip = check_rate_limit(request)
