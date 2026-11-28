@@ -2164,12 +2164,9 @@ def app_login_email(payload: dict, request: Request):
     senha_ok = False
     if u.get("senha_hash"):
         senha_ok = verificar_senha(u["senha_hash"], senha)
-    elif u.get("senha"):
-        senha_ok = u.get("senha") == senha
-        if senha_ok:
-            u["senha_hash"] = hash_senha(senha)
-            del u["senha"]
-            save_app_users(users)
+        elif u.get("senha"):
+        # Conta antiga sem hash: não loga, pede reset igual o /login normal
+        raise HTTPException(401, "Senha antiga sem hash. Solicite reset ao síndico")
     if not senha_ok:
         registrar_auditoria("LOGIN_APP_FALHA", usuario=bloco + "/" + apto, condominio_id=condominio, request=request)
         raise HTTPException(401, "Senha inválida")
