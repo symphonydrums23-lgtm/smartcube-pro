@@ -274,7 +274,13 @@ function show(t){
   if(t=='int') carregarCondsCheck();
   if(t=='franquia') carregarOperadores();
 }
-function logout(){localStorage.removeItem('sc_token');document.cookie="sc_token=; path=/; max-age=0";location.replace('/login');}
+// CORRIGIDO ETAPA 6: logout não mexe mais em localStorage - cookie HttpOnly só o backend apaga
+async function logout(){
+  try{
+    await fetch(API_BASE + '/api/auth/logout', { method: 'POST', credentials: 'include' });
+  }catch(e){}
+  location.replace('/login');
+}
 async function carregarCondsSelect(){
   try{
     let r=await fetchAuth(API_BASE+'/api/condominios');
