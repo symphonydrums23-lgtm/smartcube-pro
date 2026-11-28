@@ -924,7 +924,35 @@ def tablet_entrega(payload: dict, request: Request = None, tablet: dict = Depend
                 "criado_em": now_brt().isoformat(),
             })
             return {"ok": True, "protocolo": nova["protocolo"], "box": nova["box"], "codigo": codigo_morador, "qr_code": qr_morador, "tamanho_solicitado": tamanho_solicitado, "tamanho_real": nova["tamanho_real"], "upgrade": foi_upgrade, "bloco": nova["bloco"], "apartamento": nova["apartamento"], "nonce": nonce_entrega}
-
+def destravar_retiradas_expiradas():
+    # FIX CRITICO 4 - Destrava box se porta não confirmou em 2 min
+    try:
+        with FILE_LOCK:
+            dados = load_json(ARQ_DADOS, {"total_boxes": 16, "lista": [], "historico": []})
+            agora = now_brt()
+            mudou = False
+                      for item in dados.get("lista", []):
+                if item.get("status") != "AGUARDANDO_CONFIRMACAO_PORTA":
+                    continue
+                try:
+                    desde = datetime.fromisoformat(str(item.get("aguardando_desde") or ""))
+                except:
+                    continue
+                if (agora - desde).total_seconds() > 120:
+                    nonce_velho = str(item.get("nonce_retirada") or "")
+                    item["status"] = "ENTREGUE_CONFIRMADO"
+                    item.pop("nonce_retirada", None)
+                    item.pop("aguardando_desde", None)
+                    mudou = True
+                    # Remove comando velho da fila pra ESP não abrir depois
+                    for c in list(_FILA_ABERTURA):
+                        if str(c.get("nonce")) == nonce_velho:
+                            _FILA_ABERTURA.remove(c)
+            if mudou:
+                save_json(ARQ_DADOS, dados)
+    except Exception as e:
+        print(f"[TIMEOUT RETIRADA] Erro: {e}")
+        
 @app.post("/api/tablet/retirada")
 async def tablet_retirada(payload: dict, request: Request = None, tablet: dict = Depends(verificar_tablet_token)):
     with FILA_LOCK:
