@@ -140,6 +140,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# CORRIGIDO ETAPA 4: inicia limpeza automática de nonce a cada 5 min
+threading.Thread(target=_limpeza_nonces_loop, daemon=True).start()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
