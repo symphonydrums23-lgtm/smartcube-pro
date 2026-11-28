@@ -1404,7 +1404,7 @@ def dashboard_dados(condominio: str = "1", token: str = Depends(requer_auth)):
 def auth_login(payload: dict, request: Request):
     ip = check_rate_limit(request)
     usuario = payload.get("usuario","").strip(); senha = payload.get("senha","")
-    if usuario == ADMIN_USER and senha == ADMIN_PASS:
+    if usuario == ADMIN_USER and verificar_senha(ADMIN_PASS, senha):
         LOGIN_TENTATIVAS[ip].clear()
         token = "sc_" + secrets.token_urlsafe(32)
         TOKENS_VALIDOS[token] = {"user": usuario,"expires": now_brt() + timedelta(hours=8),"ip": ip}
