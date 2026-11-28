@@ -1828,7 +1828,7 @@ def esp32_confirmar(payload: dict, request: Request, _esp: bool = Depends(verifi
                 acao_cmd = str(c.get("acao") or "").upper()
                 if acao_cmd == "RETIRADA":
                     with FILE_LOCK:
-                        dados_check = load_json(ARQ_DADOS, {"total_boxes":16,"lista":[],"historico":[]})
+                        dados_check = load_json(ARQ_DADOS, {"total_boxes": 16, "lista": [], "historico": []})
                         achado_check = None
                         for item in dados_check.get("lista", []):
                             if str(item.get("condominio_id")) == str(c["condominio_id"]) and str(item.get("box")).zfill(2) == str(c["box"]).zfill(2):
@@ -1845,7 +1845,7 @@ def esp32_confirmar(payload: dict, request: Request, _esp: bool = Depends(verifi
                 _NONCES_EXPIRACAO[nonce] = agora_ts + 600
                 if acao_cmd == "RETIRADA":
                     with FILE_LOCK:
-                        dados = load_json(ARQ_DADOS, {"total_boxes":16,"lista":[],"historico":[]})
+                        dados = load_json(ARQ_DADOS, {"total_boxes": 16, "lista": [], "historico": []})
                         nova_lista = []
                         achado = None
                         for item in dados.get("lista", []):
@@ -1858,13 +1858,15 @@ def esp32_confirmar(payload: dict, request: Request, _esp: bool = Depends(verifi
                             achado["hora_retirada"] = now_brt().strftime("%H:%M")
                             achado["retirada_por"] = "ESP32_RETIRADA"
                             achado["status"] = "RETIRADO"
+                            # FIX CRITICO 4 - Limpa trava de timeout
+                            achado.pop("aguardando_desde", None)
                             achado["prova_fisica"] = {"porta_aberta": porta_aberta, "sensor_abertura": sensor, "reed": reed}
                             dados["lista"] = nova_lista
                             dados["historico"].append(achado)
                             save_json(ARQ_DADOS, dados)
                 elif acao_cmd == "ENTREGA":
                     with FILE_LOCK:
-                        dados = load_json(ARQ_DADOS, {"total_boxes":16,"lista":[],"historico":[]})
+                        dados = load_json(ARQ_DADOS, {"total_boxes": 16, "lista": [], "historico": []})
                         for item in dados.get("lista", []):
                             if str(item.get("condominio_id")) == str(c["condominio_id"]) and str(item.get("box")).zfill(2) == str(c["box"]).zfill(2):
                                 item["status"] = "ENTREGUE_CONFIRMADO"
