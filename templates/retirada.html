@@ -127,7 +127,7 @@ async function validarCodigo(){
   const isSeisDigitos = /^[A-Z0-9]{6}$/.test(cod);
   const isRet = /^SC-RET-[A-Z0-9-]+$/.test(cod);
   if(!isSeisDigitos && !isRet){
-    mostrarErro('❌ Código inválido. Use 6 dígitos ou SC-RET-...');
+    mostrarErro('❌ Código inválido. Use 6 caracteres (letras e números) ou SC-RET-...');
     return;
   }
   if(cod.startsWith('SC-') && !cod.startsWith('SC-RET-')){
