@@ -877,6 +877,7 @@ def tablet_entrega(payload: dict, request: Request = None, tablet: dict = Depend
             nova = {
                 "box": str(box_escolhido).zfill(2),
                 "condominio_id": condominio_id,
+                "status": "AGUARDANDO_CONFIRMACAO_PORTA",
                 "face": "dupla",
                 "porta_entrega": "F",
                 "porta_retirada": "V",
