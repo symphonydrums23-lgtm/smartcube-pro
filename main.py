@@ -1549,6 +1549,7 @@ async def api_entregas_compat(payload: dict, request: Request = None, api_key: d
         
 @app.post("/api/retiradas")
 async def api_retiradas_compat(payload: dict, request: Request = None, api_key: dict = Depends(verificar_api_key)):
+    destravar_retiradas_expiradas()
     dados = load_json(ARQ_DADOS, {"total_boxes": 16, "lista": [], "historico": []})
     codigo = str(payload.get("protocolo") or payload.get("codigo") or "").strip()
     if codigo.startswith("SC-") and not codigo.startswith("SC-RET-"):
