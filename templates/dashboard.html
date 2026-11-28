@@ -369,7 +369,7 @@ async function carregarIA24h(){
     if(elC) elC.innerText = d.total_atrasados+' atrasadas';
     if(d.total_atrasados>0){
       if(el24T) el24T.innerHTML = '⚠️ '+d.total_atrasados+' encomendas >24h - notificar morador';
-      if(el24L) el24L.innerHTML = d.alertas_24h.slice(0,5).map(a=>`Box ${a.box} - Bl ${a.bloco||''} Ap ${a.apartamento||''} - ${a.horas}h - ${a.morador||''}`).join('<br>');
+      if(el24L) el24L.innerHTML = d.alertas_24h.slice(0,5).map(a=>`Box ${escapeHtml(a.box)} - Bl ${escapeHtml(a.bloco||'')} Ap ${escapeHtml(a.apartamento||'')} - ${escapeHtml(a.horas)}h - ${escapeHtml(a.morador||'')}`).join('<br>');
     } else {
       if(el24T) el24T.innerText = '✅ Nenhuma encomenda >24h';
       if(el24L) el24L.innerHTML = 'Tudo em dia - pronto pra nuvem';
