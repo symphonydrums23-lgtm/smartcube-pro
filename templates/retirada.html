@@ -122,14 +122,15 @@ async function validarCodigo(){
   let cod = el.value.trim().toUpperCase();
   let btn = document.getElementById('btnValidar');
   esconderErro();
-  if(!cod || cod.length < 3){ mostrarErro('Digite o código'); return; }
+  if(cod.length < 3){ mostrarErro('Digite o código'); falar('Digite o código.'); return; }
   // MARQUINHOS - validacao rigorosa: 6 digitos OU SC-RET-... . Rejeita protocolo de entregador.
   const isSeisDigitos = /^[A-Z0-9]{6}$/.test(cod);
   const isRet = /^SC-RET-[A-Z0-9-]+$/.test(cod);
   if(!isSeisDigitos && !isRet){
     mostrarErro('❌ Código inválido. Use 6 caracteres (letras e números) ou SC-RET-...');
-    return;
-  }
+  falar('Código inválido. Tente novamente.');
+  return;
+}
   if(cod.startsWith('SC-') && !cod.startsWith('SC-RET-')){
     mostrarErro('❌ Protocolo de entregador não abre box. Use o código do morador (6 dígitos ou SC-RET-...)');
     return;
