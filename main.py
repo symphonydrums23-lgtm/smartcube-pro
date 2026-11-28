@@ -2031,7 +2031,7 @@ def tablet_sync(payload: dict, request: Request, tablet: dict = Depends(verifica
             raise HTTPException(400, "Envie itens como lista")
 
         with FILE_LOCK:
-            dados = load_json(ARQ_DADOS, {"total_boxes":16,"lista":[],"historico":[]})
+            dados = load_json(ARQ_DADOS, {"total_boxes": 16, "lista": [], "historico": []})
             resultados = []
 
             for item in itens:
@@ -2064,8 +2064,8 @@ def tablet_sync(payload: dict, request: Request, tablet: dict = Depends(verifica
                     nova = {
                         "box": str(box_escolhido).zfill(2),
                         "condominio_id": condominio_id,
-                        "bloco": item.get("bloco",""),
-                        "apartamento": item.get("apartamento") or item.get("apto",""),
+                        "bloco": item.get("bloco", ""),
+                        "apartamento": item.get("apartamento") or item.get("apto", ""),
                         "codigo": codigo_morador,
                         "codigo_retirada": codigo_morador,
                         "qr_code": qr_morador,
@@ -2073,7 +2073,7 @@ def tablet_sync(payload: dict, request: Request, tablet: dict = Depends(verifica
                         "data": now_brt().strftime("%d/%m/%Y"),
                         "hora": now_brt().strftime("%H:%M"),
                         "created_at": item.get("created_at") or now_brt().isoformat(),
-                        "expira_em": (now_brt()+timedelta(hours=72)).isoformat(),
+                        "expira_em": (now_brt() + timedelta(hours=72)).isoformat(),
                         "origem": "SYNC_OFFLINE",
                         "tamanho_real": tamanho_final,
                     }
@@ -2091,19 +2091,19 @@ def tablet_sync(payload: dict, request: Request, tablet: dict = Depends(verifica
                         resultados.append({"ok": False, "protocolo": protocolo, "erro": "Código não encontrado"})
                         continue
                     achado["status"] = "AGUARDANDO_CONFIRMACAO_PORTA"
-                        achado["nonce_retirada"] = protocolo
-                        # FIX CRITICO 4 - Salva hora que travou pra destravar em 2 min
-                        achado["aguardando_desde"] = now_brt().isoformat()
-                        _FILA_ABERTURA.append({
-                            "box": str(achado.get("box")).zfill(2),
-                            "condominio_id": condominio_id,
-                            "nonce": protocolo,
-                            "origem": "RETIRADA_SYNC_OFFLINE",
-                            "lado": "V",
-                            "acao": "RETIRADA",
-                            "criado_em": now_brt().isoformat(),
-                        })
-                        resultados.append({"ok": True, "protocolo": protocolo, "box": achado.get("box")})
+                    achado["nonce_retirada"] = protocolo
+                    # FIX CRITICO 4 - Salva hora que travou pra destravar em 2 min
+                    achado["aguardando_desde"] = now_brt().isoformat()
+                    _FILA_ABERTURA.append({
+                        "box": str(achado.get("box")).zfill(2),
+                        "condominio_id": condominio_id,
+                        "nonce": protocolo,
+                        "origem": "RETIRADA_SYNC_OFFLINE",
+                        "lado": "V",
+                        "acao": "RETIRADA",
+                        "criado_em": now_brt().isoformat(),
+                    })
+                    resultados.append({"ok": True, "protocolo": protocolo, "box": achado.get("box")})
                 else:
                     resultados.append({"ok": False, "protocolo": protocolo, "erro": "Tipo inválido, use ENTREGA ou RETIRADA"})
 
