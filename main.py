@@ -1520,22 +1520,22 @@ async def api_entregas_compat(payload: dict, request: Request = None, api_key: d
         
 @app.post("/api/retiradas")
 async def api_retiradas_compat(payload: dict, request: Request = None, api_key: dict = Depends(verificar_api_key)):
-    dados = load_json(ARQ_DADOS, {"total_boxes":16,"lista":[],"historico":[]})
+    dados = load_json(ARQ_DADOS, {"total_boxes": 16, "lista": [], "historico": []})
     codigo = str(payload.get("protocolo") or payload.get("codigo") or "").strip()
     if codigo.startswith("SC-") and not codigo.startswith("SC-RET-"):
         raise HTTPException(status_code=403, detail="Protocolo não abre box")
     # PASSO C - Trava se o payload já vier com condominio_id
-    cond_payload = str(payload.get("condominio_id","") or "")
+    cond_payload = str(payload.get("condominio_id", "") or "")
     if cond_payload:
         check_api_key_condominio(request, cond_payload)
     achado = None
-    for item in dados.get("lista",[]):
-        if str(item.get("codigo_retirada"))==codigo or str(item.get("codigo"))==codigo or str(item.get("qr_code"))==codigo:
+    for item in dados.get("lista", []):
+        if str(item.get("codigo_retirada")) == codigo or str(item.get("codigo")) == codigo or str(item.get("qr_code")) == codigo:
             achado = item
             break
     if achado:
         # PASSO C - Trava pelo condomínio real da entrega encontrada
-        check_api_key_condominio(request, str(achado.get("condominio_id","")))
+        check_api_key_condominio(request, str(achado.get("condominio_id", "")))
         # ALTERADO - NÃO tira da lista aqui mais, só joga na fila
         # Quem tira é o ESP32 no /confirmar
         if achado.get("status") == "AGUARDANDO_CONFIRMACAO_PORTA":
@@ -1543,6 +1543,8 @@ async def api_retiradas_compat(payload: dict, request: Request = None, api_key: 
         achado["status"] = "AGUARDANDO_CONFIRMACAO_PORTA"
         nonce = f"RET-API-{achado.get('condominio_id')}-{achado.get('box')}-{int(time.time())}-{secrets.token_hex(3).upper()}"
         achado["nonce_retirada"] = nonce
+        # FIX CRITICO 4 - Salva hora que travou pra destravar em 2 min
+        achado["aguardando_desde"] = now_brt().isoformat()
         _FILA_ABERTURA.append({
             "box": str(achado.get("box")).zfill(2),
             "condominio_id": str(achado.get("condominio_id")),
@@ -1556,25 +1558,6 @@ async def api_retiradas_compat(payload: dict, request: Request = None, api_key: 
         registrar_auditoria("RETIRADA_API_SOLICITADA", detalhes=f"Box {achado.get('box')} Nonce {nonce}", request=request)
         return {"ok": True, "box": achado["box"], "nonce": nonce, "aguardando_confirmacao": True}
     raise HTTPException(404, "Código não encontrado")
-
-def get_app_users():
-    return load_json(ARQ_APP_USERS, [])
-
-def save_app_users(data):
-    save_json(ARQ_APP_USERS, data)
-
-def verificar_app_token(request: Request, authorization: str = Header(None)):
-    token = ""
-    if authorization and "Bearer" in authorization:
-        token = authorization.replace("Bearer ","").strip()
-    if not token:
-        token = request.headers.get("x-token") or ""
-    if not token:
-        raise HTTPException(401, "Token do App obrigatório")
-    try:
-        return jwt.decode(token, SECRET_JWT, algorithms=["HS256"])
-    except Exception:
-        raise HTTPException(401, "Token App inválido")
         
 @app.post("/api/app/auth/login")
 def app_login(payload: dict, request: Request):
