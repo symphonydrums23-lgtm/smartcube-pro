@@ -178,6 +178,7 @@ async function validarCodigo(){
     document.getElementById('dataHora').innerText = n.toLocaleDateString('pt-BR')+' '+n.toLocaleTimeString('pt-BR').slice(0,5);
     document.getElementById('s1').classList.remove('active');
     document.getElementById('s2').classList.add('active');
+    falar('Código validado. Retirada liberada. Box aberto, retire sua encomenda e feche a porta.');
     // SEM redirect automatico de 10s - fica na tela ate clicar CONCLUIR
   }catch(err){
     clearTimeout(timer);
