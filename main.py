@@ -1838,10 +1838,26 @@ def esp32_confirmar(payload: dict, request: Request, _esp: bool = Depends(verifi
                 if agora_ts - criado > 60:
                     _FILA_ABERTURA.remove(c)
                     raise HTTPException(410, "Comando expirado - peça novo comando")
+                # FIX 9 - Bloqueio físico: retirada só confirma se estava pendente
+                # Se não estava AGUARDANDO, não tira da lista nem abre
+                acao_cmd = str(c.get("acao") or "").upper()
+                if acao_cmd == "RETIRADA":
+                    with FILE_LOCK:
+                        dados_check = load_json(ARQ_DADOS, {"total_boxes":16,"lista":[],"historico":[]})
+                        achado_check = None
+                        for item in dados_check.get("lista", []):
+                            if str(item.get("condominio_id")) == str(c["condominio_id"]) and str(item.get("box")).zfill(2) == str(c["box"]).zfill(2):
+                                achado_check = item
+                                break
+                        if not achado_check:
+                            raise HTTPException(404, "Box não encontrado para retirada")
+                        if achado_check.get("status") != "AGUARDANDO_CONFIRMACAO_PORTA":
+                            raise HTTPException(409, "Retirada não foi solicitada no tablet. Porta bloqueada.")
+                        if str(achado_check.get("nonce_retirada") or "") != nonce:
+                            raise HTTPException(403, "Nonce de retirada divergente. Porta bloqueada.")
                 _FILA_ABERTURA.remove(c)
                 _NONCES_USADOS.add(nonce)
                 _NONCES_EXPIRACAO[nonce] = agora_ts + 600
-                acao_cmd = str(c.get("acao") or "").upper()
                 if acao_cmd == "RETIRADA":
                     with FILE_LOCK:
                         dados = load_json(ARQ_DADOS, {"total_boxes":16,"lista":[],"historico":[]})
