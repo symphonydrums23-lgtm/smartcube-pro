@@ -1473,8 +1473,19 @@ async def api_entregas_compat(payload: dict, request: Request = None, api_key: d
         }
         dados["lista"].append(nova)
         save_json(ARQ_DADOS, dados)
+                # Joga na fila igual /api/tablet/entrega faz, senão nunca abre a porta
+        nonce_api = f"ENT-API-{condominio_id}-{nova['box']}-{int(time.time())}-{secrets.token_hex(3).upper()}"
+        _FILA_ABERTURA.append({
+            "box": nova["box"],
+            "condominio_id": condominio_id,
+            "nonce": nonce_api,
+            "origem": "ENTREGA_API",
+            "lado": "F",
+            "acao": "ENTREGA",
+            "criado_em": now_brt().isoformat(),
+        })
         registrar_auditoria("ENTREGA_API", detalhes=nova["protocolo"], request=request)
-        return {"ok": True, "protocolo": nova["protocolo"], "box": nova["box"], "bloco": nova["bloco"]}
+        return {"ok": True, "protocolo": nova["protocolo"], "box": nova["box"], "bloco": nova["bloco"], "nonce": nonce_api}
         
 @app.post("/api/retiradas")
 async def api_retiradas_compat(payload: dict, request: Request = None, api_key: dict = Depends(verificar_api_key)):
