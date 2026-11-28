@@ -190,18 +190,25 @@ let HIST_CACHE = [];
 let HIST_TIPO = 'todos';
 let DADOS_FILTRADOS = [];
 let TIPO_ATUAL = '';
-function authHeader(){const t=localStorage.getItem('sc_token');return t?{'Authorization':'Bearer '+t}:{};}
-function authHeadersJson(){return {...authHeader(),'Content-Type':'application/json'};}
-async function checkTokenValido(){try{let r=await fetch(API_BASE+'/api/auth/verificar',{headers:authHeader()});if(!r.ok){logout();}}catch{logout();}}
-async function fetchAuth(url,opts={}){
-  opts.headers={...(opts.headers||{}),...authHeader()};
+// CORRIGIDO ETAPA 6: token só em cookie HttpOnly - JS não enxerga, não tem mais localStorage
+function authHeader(){ return {}; }
+function authHeadersJson(){ return {'Content-Type':'application/json'}; }
+async function checkTokenValido(){
+  try{
+    let r = await fetch(API_BASE + '/api/auth/verificar', { credentials: 'include' });
+    if(!r.ok){ logout(); }
+  }catch{ logout(); }
+}
+async function fetchAuth(url, opts={}){
+  opts.headers = { ...(opts.headers||{}), ...authHeader() };
+  opts.credentials = 'include'; // manda o cookie HttpOnly automaticamente
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(), 12000);
   opts.signal = controller.signal;
   try{
-    let r=await fetch(url,opts);
+    let r = await fetch(url, opts);
     clearTimeout(timer);
-    if(r.status===401||r.status===403){logout();throw new Error('Sessão expirada');}
+    if(r.status===401 || r.status===403){ logout(); throw new Error('Sessão expirada'); }
     return r;
   }catch(e){
     clearTimeout(timer);
