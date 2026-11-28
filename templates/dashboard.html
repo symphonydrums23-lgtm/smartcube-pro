@@ -457,8 +457,15 @@ function abrirVencidas(){
   abrirModalLista(vencidas, 'Entregas Vencidas');
 }
 function abrirRetiradas(){TIPO_ATUAL='retiradas';abrirModalLista(DADOS?.historico||[],'Retiradas');}
-function abrirModalLista(lista,titulo){let modal=document.getElementById('modal');let body=document.getElementById('modalBody');DADOS_FILTRADOS=lista;document.getElementById('modalTitulo').innerText=titulo;document.getElementById('modalSub').innerText=`${lista.length} registros`;body.innerHTML=`<table class="tabela"><thead><tr><th>Protocolo</th><th>Bloco/Apto</th><th>Box</th><th>Data</th><th>Código</th></tr></thead><tbody>${lista.map(i=>`<tr><td>${i.protocolo||i.codigo}</td><td>${i.bloco||''} ${i.apartamento||i.apto||''}</td><td>${i.box}</td><td>${i.data||''} ${i.hora||''}</td><td>${i.codigo_retirada||i.codigo||''}</td></tr>`).join('')}</tbody></table>`;modal.style.display='flex';}
-function fecharModal(){document.getElementById('modal').style.display='none';}
+function abrirModalLista(lista,titulo){
+  let modal=document.getElementById('modal');
+  let body=document.getElementById('modalBody');
+  DADOS_FILTRADOS=lista;
+  document.getElementById('modalTitulo').innerText=titulo;
+  document.getElementById('modalSub').innerText=`${lista.length} registros`;
+  body.innerHTML=`<table class="tabela"><thead><tr><th>Protocolo</th><th>Bloco/Apto</th><th>Box</th><th>Data</th><th>Código</th></tr></thead><tbody>${lista.map(i=>`<tr><td>${escapeHtml(i.protocolo||i.codigo)}</td><td>${escapeHtml(i.bloco||'')} ${escapeHtml(i.apartamento||i.apto||'')}</td><td>${escapeHtml(i.box)}</td><td>${escapeHtml(i.data||'')} ${escapeHtml(i.hora||'')}</td><td>${escapeHtml(i.codigo_retirada||i.codigo||'')}</td></tr>`).join('')}</tbody></table>`;
+  modal.style.display='flex';
+}function fecharModal(){document.getElementById('modal').style.display='none';}
 function csvEscape(v){
   let s = String(v ?? '');
   if(/^[=+\-@\t\r|%]/.test(s)) s = "'" + s;
