@@ -1890,6 +1890,7 @@ def esp32_confirmar(payload: dict, request: Request, _esp: bool = Depends(verifi
                             achado["status"] = "RETIRADO"
                             # FIX CRITICO 4 - Limpa trava de timeout
                             achado.pop("aguardando_desde", None)
+                            achado.pop("nonce_retirada", None)
                             achado["prova_fisica"] = {"porta_aberta": porta_aberta, "sensor_abertura": sensor, "reed": reed}
                             dados["lista"] = nova_lista
                             dados["historico"].append(achado)
