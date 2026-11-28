@@ -929,8 +929,8 @@ def tablet_entrega(payload: dict, request: Request = None, tablet: dict = Depend
 async def tablet_retirada(payload: dict, request: Request = None, tablet: dict = Depends(verificar_tablet_token)):
     with FILA_LOCK:
         with FILE_LOCK:
-            dados = load_json(ARQ_DADOS, {"total_boxes":16,"lista":[],"historico":[]})
-            codigo = str(payload.get("codigo","")).strip()
+            dados = load_json(ARQ_DADOS, {"total_boxes": 16, "lista": [], "historico": []})
+            codigo = str(payload.get("codigo", "")).strip()
             if not codigo:
                 raise HTTPException(status_code=400, detail="Código obrigatório")
             if codigo.startswith("SC-") and not codigo.startswith("SC-RET-"):
@@ -938,9 +938,9 @@ async def tablet_retirada(payload: dict, request: Request = None, tablet: dict =
             condominio_tablet = str(getattr(request.state, "tablet_condominio_id", "") or tablet.get("condominio_id") or "").strip()
             achado = None
             achado_outro_cond = False
-            for item in dados.get("lista",[]):
-                if str(item.get("codigo_retirada"))==codigo or str(item.get("codigo"))==codigo or str(item.get("qr_code"))==codigo:
-                    if str(item.get("condominio_id","")) != condominio_tablet:
+            for item in dados.get("lista", []):
+                if str(item.get("codigo_retirada")) == codigo or str(item.get("codigo")) == codigo or str(item.get("qr_code")) == codigo:
+                    if str(item.get("condominio_id", "")) != condominio_tablet:
                         achado_outro_cond = True
                     else:
                         achado = item
@@ -960,6 +960,8 @@ async def tablet_retirada(payload: dict, request: Request = None, tablet: dict =
             achado["status"] = "AGUARDANDO_CONFIRMACAO_PORTA"
             nonce = f"RET-{condominio_tablet}-{achado.get('box')}-{int(time.time())}-{secrets.token_hex(3).upper()}"
             achado["nonce_retirada"] = nonce
+            # FIX CRITICO 4 - Salva hora que travou pra destravar em 2 min
+            achado["aguardando_desde"] = now_brt().isoformat()
             _FILA_ABERTURA.append({
                 "box": str(achado.get("box")).zfill(2),
                 "condominio_id": condominio_tablet,
