@@ -37,6 +37,24 @@ body::before{content:'';position:fixed;top:-20%;left:50%;transform:translateX(-5
 <body>
 <div class="wrap">
 <div class="card step active" id="s1"><div class="progress"><div class="dot active"></div><div class="dot"></div></div><div class="icon-circle">🔑</div><div class="h1">Retirar<br>encomenda</div><div class="sub">Digite o código que recebeu no App</div><div class="field"><label class="sr-only" for="codigo">Código de retirada</label><span aria-hidden="true">🔒</span><input id="codigo" placeholder="CÓDIGO  •  Ex: 123456 ou SC-RET-..." maxlength="20" required aria-required="true" autocomplete="one-time-code" inputmode="text"></div>
+<div id="tecladoRetirada" style="display:grid; grid-template-columns: repeat(3,1fr); gap:8px; margin-bottom:10px;">
+  <button type="button" class="tecla" onclick="teclar('1')">1</button>
+  <button type="button" class="tecla" onclick="teclar('2')">2</button>
+  <button type="button" class="tecla" onclick="teclar('3')">3</button>
+  <button type="button" class="tecla" onclick="teclar('4')">4</button>
+  <button type="button" class="tecla" onclick="teclar('5')">5</button>
+  <button type="button" class="tecla" onclick="teclar('6')">6</button>
+  <button type="button" class="tecla" onclick="teclar('7')">7</button>
+  <button type="button" class="tecla" onclick="teclar('8')">8</button>
+  <button type="button" class="tecla" onclick="teclar('9')">9</button>
+  <button type="button" class="tecla" onclick="apagarTecla()">⌫</button>
+  <button type="button" class="tecla" onclick="teclar('0')">0</button>
+  <button type="button" class="tecla" onclick="limparTecla()">C</button>
+</div>
+<style>
+.tecla{padding:14px; border:2px solid #f1f1f3; background:#fafafb; border-radius:14px; font-size:18px; font-weight:900; cursor:pointer;}
+.tecla:active{background:#FF6A00; color:#fff;}
+</style>
 <div id="erroMsg" class="msg-erro" role="alert" aria-live="assertive"></div>
 <button type="button" class="btn-primary" id="btnValidar">VALIDAR CÓDIGO →</button><button type="button" class="btn-sec" id="btnVoltar">VOLTAR AO INÍCIO</button><div class="hint">🔒 Código válido por 72h</div></div>
 <div class="card step" id="s2"><div class="progress"><div class="dot"></div><div class="dot active"></div></div><div class="icon-circle">✅</div><div class="h1">Retirada liberada!</div><div class="sub">Box liberado com sucesso</div><div class="status-box"><b>🔓 BOX <span id="boxNum">--</span> ABERTO - RETIRE A ENCOMENDA<br>E FECHE A PORTA</b></div>
@@ -174,6 +192,22 @@ async function validarCodigo(){
     processando = false;
   }
 }
+} // fim do validarCodigo
+
+function teclar(n){
+  let el = document.getElementById('codigo');
+  if(el.value.length >= 6) return;
+  if(!/^\d$/.test(n)) return;
+  el.value += n;
+}
+function apagarTecla(){
+  let el = document.getElementById('codigo');
+  el.value = el.value.slice(0,-1);
+}
+function limparTecla(){
+  document.getElementById('codigo').value = "";
+}
+
 </script>
 </body>
 </html>
