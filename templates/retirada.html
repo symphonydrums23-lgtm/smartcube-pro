@@ -207,7 +207,15 @@ function apagarTecla(){
 function limparTecla(){
   document.getElementById('codigo').value = "";
 }
-
+function falar(texto){
+  try{
+    window.speechSynthesis.cancel();
+    let v = new SpeechSynthesisUtterance(texto);
+    v.lang = 'pt-BR';
+    v.rate = 1;
+    window.speechSynthesis.speak(v);
+  }catch(e){}
+}
 </script>
 </body>
 </html>
