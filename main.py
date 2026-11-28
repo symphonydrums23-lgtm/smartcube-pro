@@ -134,13 +134,15 @@ def tablet_abrir_porta(request: Request, dados: dict, tablet: dict = Depends(ver
         raise HTTPException(400, "Ação inválida")
 
     # Anti-replay: mesmo nonce não abre 2x em 30s
-    agora = time.time()
-    for k in list(_COMANDOS_ABERTURA.keys()):
-        if agora - _COMANDOS_ABERTURA[k] > 30:
-            _COMANDOS_ABERTURA.pop(k, None)
-    if nonce in _COMANDOS_ABERTURA:
-        raise HTTPException(409, "Comando já usado - anti-replay")
-    _COMANDOS_ABERTURA[nonce] = agora
+    # CORRIGIDO ETAPA 1: trava FILA_LOCK + _COMANDOS_ABERTURA juntos
+    with FILA_LOCK:
+        agora = time.time()
+        for k in list(_COMANDOS_ABERTURA.keys()):
+            if agora - _COMANDOS_ABERTURA[k] > 30:
+                _COMANDOS_ABERTURA.pop(k, None)
+        if nonce in _COMANDOS_ABERTURA:
+            raise HTTPException(409, "Comando já usado - anti-replay")
+        _COMANDOS_ABERTURA[nonce] = agora
 
     # Confere se existe entrega ativa nesse box / lado antes de abrir
     with FILE_LOCK:
@@ -153,15 +155,16 @@ def tablet_abrir_porta(request: Request, dados: dict, tablet: dict = Depends(ver
         if acao == "RETIRADA" and not tem:
             raise HTTPException(404, "Nenhuma entrega ativa nesse box")
 
-    _FILA_ABERTURA.append({
-        "box": box,
-        "condominio_id": condominio_id,
-        "nonce": nonce,
-        "origem": "ABRIR_PORTA_TABLET",
-        "lado": lado,
-        "acao": acao,
-        "criado_em": now_brt().isoformat(),
-    })
+    with FILA_LOCK:
+        _FILA_ABERTURA.append({
+            "box": box,
+            "condominio_id": condominio_id,
+            "nonce": nonce,
+            "origem": "ABRIR_PORTA_TABLET",
+            "lado": lado,
+            "acao": acao,
+            "criado_em": now_brt().isoformat(),
+        })
 
     registrar_auditoria("ABRIR_PORTA", detalhes=f"Box {box} Lado {lado} Ação {acao}", condominio_id=condominio_id, request=request)
     return {
