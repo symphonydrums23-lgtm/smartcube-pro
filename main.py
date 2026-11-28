@@ -1443,7 +1443,13 @@ def auth_logout(request: Request):
         TOKENS_VALIDOS.pop(t, None)
         save_tokens()
     resp = JSONResponse({"ok": True})
+    # FIX 7 - Limpa TUDO, senão o próximo login herda o condomínio antigo
     resp.delete_cookie(key="sc_token", path="/")
+    resp.delete_cookie(key="sc_condominio", path="/")
+    resp.delete_cookie(key="sc_condominio_id", path="/")
+    resp.delete_cookie(key="condominio", path="/")
+    resp.delete_cookie(key="condominio_id", path="/")
+    resp.delete_cookie(key="sc_user", path="/")
     return resp
 
 @app.get("/api/auth/verificar")
