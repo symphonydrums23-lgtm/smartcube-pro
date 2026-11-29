@@ -1248,9 +1248,16 @@ def atualizar_cond(cond_id: str, payload: dict, request: Request = None, token: 
 def validar_senha_admin(senha_fornecida: str) -> bool:
     if not senha_fornecida:
         return False
-    # CORRIGIDO ETAPA 3: só compara por hash PBKDF2, nunca em texto puro
-    # ADMIN_PASS agora deve ser o HASH, não a senha pura
-    # Gere com: python -c "import hashlib,binascii,os; s=os.urandom(16); h=hashlib.pbkdf2_hmac('sha256',b'SUA_SENHA',s,100000); print(binascii.hexlify(s+h).decode())"
+
+    # 1. Aceita senha pura do Render - que é como você já tem lá
+    # SMARTCUBE_USER=admin / SMARTCUBE_ADMIN_PASS=Orion182080@@
+    try:
+        if secrets.compare_digest(str(senha_fornecida), str(ADMIN_PASS)):
+            return True
+    except Exception:
+        pass
+
+    # 2. Se não for pura, tenta como hash PBKDF2 - pra não quebrar se um dia você trocar pra hash
     try:
         return verificar_senha(ADMIN_PASS, senha_fornecida)
     except Exception:
