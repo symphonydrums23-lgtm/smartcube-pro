@@ -931,7 +931,7 @@ def destravar_retiradas_expiradas():
             dados = load_json(ARQ_DADOS, {"total_boxes": 16, "lista": [], "historico": []})
             agora = now_brt()
             mudou = False
-                      for item in dados.get("lista", []):
+            for item in dados.get("lista", []):
                 if item.get("status") != "AGUARDANDO_CONFIRMACAO_PORTA":
                     continue
                 try:
