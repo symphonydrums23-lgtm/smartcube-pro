@@ -1646,7 +1646,7 @@ def app_login(payload: dict, request: Request):
         raise HTTPException(401, "Conta de app não cadastrada. Solicite ao síndico")
     if not u.get("senha_hash") and not u.get("senha"):
         raise HTTPException(401, "Senha não configurada. Solicite reset ao síndico")
-        senha_ok = False
+    senha_ok = False
     # CORRIGIDO ETAPA 3: só aceita hash PBKDF2, nunca compara senha em texto puro
     if u.get("senha_hash"):
         senha_ok = verificar_senha(u["senha_hash"], senha)
@@ -1655,8 +1655,6 @@ def app_login(payload: dict, request: Request):
         # Assim ninguém consegue logar com senha salva em texto puro
         raise HTTPException(401, "Senha antiga sem hash. Solicite reset ao síndico")
     if not senha_ok:
-        registrar_auditoria("LOGIN_APP_FALHA", usuario=bloco+"/"+apto, condominio_id=condominio, request=request)
-        raise HTTPException(401, "Senha inválida")
         registrar_auditoria("LOGIN_APP_FALHA", usuario=bloco+"/"+apto, condominio_id=condominio, request=request)
         raise HTTPException(401, "Senha inválida")
     role = u.get("role","morador")
