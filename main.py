@@ -107,6 +107,47 @@ def verificar_esp32_token(request: Request, x_device_token: str = Header(None)):
     request.state.esp32_condominio_id = cond
     return True
 
+def get_app_users():
+    users = load_json(ARQ_APP_USERS, [])
+    if isinstance(users, dict):
+        users = users.get("users", []) or users.get("data", []) or []
+    if not isinstance(users, list):
+        return []
+    return users
+
+def save_app_users(users):
+    save_json(ARQ_APP_USERS, users)
+
+def verificar_app_token(authorization: str = Header(None)):
+    # Token criado no /api/app/auth/login e /api/app/auth/login-email
+    token = ""
+    if authorization and "Bearer" in authorization:
+        token = authorization.replace("Bearer ", "").strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="Token do app obrigatório")
+    try:
+        payload = jwt.decode(token, SECRET_JWT, algorithms=["HS256"])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token do app expirado. Faça login novamente")
+    except Exception:
+        raise HTTPException(status_code=401, detail="Token do app inválido")
+    condominio = str(payload.get("condominio_id") or payload.get("condominio") or "")
+    bloco = str(payload.get("bloco") or "")
+    apto = str(payload.get("apto") or payload.get("apartamento") or "")
+    if not condominio:
+        raise HTTPException(status_code=401, detail="Token do app sem condomínio")
+    return {
+        "sub": payload.get("sub", ""),
+        "condominio": condominio,
+        "condominio_id": condominio,
+        "bloco": bloco,
+        "apartamento": apto,
+        "apto": apto,
+        "role": payload.get("role", "morador"),
+        "nome": payload.get("nome", ""),
+        "email": payload.get("email", ""),
+    }
+
 # PARTE 2 - 1. TRAVA DE PORTA + ANTI-REPLAY
 _COMANDOS_ABERTURA = {}  # nonce -> timestamp
 
