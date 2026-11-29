@@ -1574,7 +1574,7 @@ async def api_entregas_compat(payload: dict, request: Request = None, api_key: d
         }
         dados["lista"].append(nova)
         save_json(ARQ_DADOS, dados)
-                # Joga na fila igual /api/tablet/entrega faz, senão nunca abre a porta
+        # Joga na fila igual /api/tablet/entrega faz, senão nunca abre a porta
         nonce_api = f"ENT-API-{condominio_id}-{nova['box']}-{int(time.time())}-{secrets.token_hex(3).upper()}"
         _FILA_ABERTURA.append({
             "box": nova["box"],
