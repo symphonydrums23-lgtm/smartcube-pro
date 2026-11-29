@@ -15,22 +15,6 @@ BRT = ZoneInfo("America/Sao_Paulo")
 # SEM CORS "*" aqui
 # O app único fica lá embaixo, depois do SECRET_JWT
 
-# CORRIGIDO ETAPA 4: limpeza automática de nonce a cada 5 min
-def _limpeza_nonces_loop():
-    while True:
-        try:
-            time.sleep(300)  # 5 min
-            agora_ts = time.time()
-            with FILA_LOCK:
-                for n in list(_NONCES_EXPIRACAO.keys()):
-                    if _NONCES_EXPIRACAO[n] < agora_ts:
-                        _NONCES_USADOS.discard(n)
-                        del _NONCES_EXPIRACAO[n]
-                for k in list(_COMANDOS_ABERTURA.keys()):
-                    if agora_ts - _COMANDOS_ABERTURA[k] > 30:
-                        _COMANDOS_ABERTURA.pop(k, None)
-        except Exception:
-            pass
 # FILA ESP32 + ANTI-REPLAY
 _FILA_ABERTURA = []
 _NONCES_USADOS = set()
@@ -60,6 +44,7 @@ def _limpeza_nonces_loop():
                 ]
         except Exception:
             pass
+            
 def now_brt():
     return datetime.now(BRT)
 
