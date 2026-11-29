@@ -1486,12 +1486,10 @@ def dashboard_dados(condominio: str = "", token: str = Depends(requer_auth)):
 @app.post("/api/auth/login")
 def auth_login(payload: dict, request: Request):
     ip = check_rate_limit(request)
-    # Aceita qualquer nome de campo que o frontend mandar
     usuario = str(payload.get("usuario") or payload.get("username") or payload.get("user") or payload.get("email") or "").strip()
     senha = str(payload.get("senha") or payload.get("password") or payload.get("pass") or "").strip()
     condominio_id = str(payload.get("condominio_id") or payload.get("condominio") or payload.get("condominioId") or "").strip()
 
-    # Se não veio condomínio, pega o primeiro condomínio real, não trava o login
     if not condominio_id or condominio_id == "1":
         try:
             conds = load_json(ARQ_CONDS, [])
