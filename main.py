@@ -1489,16 +1489,16 @@ def auth_login(payload: dict, request: Request):
     senha = str(payload.get("senha") or payload.get("password") or payload.get("pass") or "")
     condominio_id = str(payload.get("condominio_id") or payload.get("condominio") or payload.get("condominioId") or "").strip()
 
-    if not condominio_id or condominio_id == "1":
-        try:
-            conds = load_json(ARQ_CONDS, [])
-            conds_reais = [c for c in conds if str(c.get("id")) != "1"]
-            if conds_reais:
-                condominio_id = str(conds_reais[0].get("id"))
-        except Exception:
-            pass
-    if not condominio_id:
-        raise HTTPException(400, "Selecione o condomínio")
+   if not condominio_id or condominio_id == "1":
+    try:
+        conds = load_json(ARQ_CONDS, [])
+        conds_reais = [c for c in conds if str(c.get("id")) != "1"]
+        if conds_reais:
+            condominio_id = str(conds_reais[0].get("id"))
+        else:
+            condominio_id = "1"
+    except Exception:
+        condominio_id = "1"
 
     if usuario.lower() == str(ADMIN_USER).lower() and validar_senha_admin(senha):
         LOGIN_TENTATIVAS[ip].clear()
