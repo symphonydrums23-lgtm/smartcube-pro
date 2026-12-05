@@ -8,16 +8,16 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
 body{background:#0a0a0a;height:100vh;height:100dvh;width:100vw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;overflow:hidden;padding:5vh 6vw}
-.logo-img{width:55vw;max-width:320px;height:auto;filter:drop-shadow(0 4px 20px rgba(255,106,0,.2));user-select:none;-webkit-user-select:none;touch-action:none}
+.logo-img{width:65vw;max-width:380px;height:auto;filter:drop-shadow(0 4px 20px rgba(255,106,0,.2));user-select:none;-webkit-user-select:none;touch-action:none}
 .btn{width:100%;max-width:none;height:19vh;min-height:150px;border-radius:28px;border:none;font-size:30px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:.2s}
 .btn:active{transform:scale(.97)}
 .btn small{font-size:15px;opacity:.7;font-weight:700;letter-spacing:.5px}
 .btn-entregar{background:#fff;color:#000;box-shadow:0 10px 30px rgba(255,255,255,.1)}
 .btn-receber{background:#FF6A00;color:#fff;box-shadow:0 10px 30px rgba(255,106,0,.25)}
 .btn-deposito{background:#f59e0b;color:#fff;box-shadow:0 10px 30px rgba(245,158,11,.25)}
-.voltar{margin-top:12px;color:#444;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;padding:10px 20px;border-radius:12px;background:transparent;border:none;font-family:'Inter',sans-serif}
-.voltar:active{background:#111;color:#FF6A00}
-.arm-label{color:#FF6A00;font-size:14px;font-weight:800;letter-spacing:1.2px;margin-top:-8px;opacity:.8;text-align:center}
+.voltar{margin-top:6px;width:100%;height:64px;color:#fff;font-size:18px;font-weight:800;letter-spacing:1px;cursor:pointer;padding:10px 20px;border-radius:16px;background:#1a1a1a;border:1px solid #333;font-family:'Inter',sans-serif}
+.voltar:active{background:#FF6A00;color:#fff}
+.arm-label{color:#FF6A00;font-size:16px;font-weight:800;letter-spacing:1.2px;margin-top:-8px;opacity:.9;text-align:center}
 #setupOverlay{position:fixed;inset:0;background:rgba(0,0,0,.95);display:none;align-items:center;justify-content:center;z-index:9999;padding:20px}
 #setupBox{width:100%;max-width:360px;background:#111;border:1px solid #222;border-radius:20px;padding:20px}
 #setupBox h2{color:#fff;font-size:16px;font-weight:900;text-align:center;margin-bottom:12px}
@@ -158,6 +158,7 @@ function gerarNonce(){
   return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,10);
 }
 const FILA_KEY = 'fila_offline_smartcube';
+function getFilaOffline(){ try{ return JSON.parse(localStorage.getItem(FILA_KEY) || '[]'); }catch(e){ return []; } }
 function getFilaOffline(){ try{ return JSON.parse(localStorage.getItem(FILA_KEY) || '[]'); }catch(e){ return []; } }
 function setFilaOffline(fila){ localStorage.setItem(FILA_KEY, JSON.stringify(fila)); }
 function enfileirarOffline(dados){
