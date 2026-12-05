@@ -1523,12 +1523,12 @@ def auth_logout(request: Request):
         save_tokens()
     resp = JSONResponse({"ok": True})
     # FIX 7 - Limpa TUDO, senão o próximo login herda o condomínio antigo
-    resp.delete_cookie(key="sc_token", path="/")
-    resp.delete_cookie(key="sc_condominio", path="/")
-    resp.delete_cookie(key="sc_condominio_id", path="/")
-    resp.delete_cookie(key="condominio", path="/")
-    resp.delete_cookie(key="condominio_id", path="/")
-    resp.delete_cookie(key="sc_user", path="/")
+    resp.delete_cookie(key="sc_token", path="/", samesite="None", secure=True)
+    resp.delete_cookie(key="sc_condominio", path="/", samesite="None", secure=True)
+    resp.delete_cookie(key="sc_condominio_id", path="/", samesite="None", secure=True)
+    resp.delete_cookie(key="condominio", path="/", samesite="None", secure=True)
+    resp.delete_cookie(key="condominio_id", path="/", samesite="None", secure=True)
+    resp.delete_cookie(key="sc_user", path="/", samesite="None", secure=True)
     return resp
 
 @app.get("/api/auth/verificar")
