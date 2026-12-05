@@ -1249,15 +1249,14 @@ def validar_senha_admin(senha_fornecida: str) -> bool:
     if not senha_fornecida:
         return False
 
-    # 1. Aceita senha pura do Render - que é como você já tem lá
-    # SMARTCUBE_USER=admin / SMARTCUBE_ADMIN_PASS=Orion182080@@
+    # 1. Aceita senha pura do Render
     try:
         if secrets.compare_digest(str(senha_fornecida), str(ADMIN_PASS)):
             return True
     except Exception:
         pass
 
-    # 2. Se não for pura, tenta como hash PBKDF2 - pra não quebrar se um dia você trocar pra hash
+    # 2. Se não for pura, tenta como hash PBKDF2
     try:
         return verificar_senha(ADMIN_PASS, senha_fornecida)
     except Exception:
