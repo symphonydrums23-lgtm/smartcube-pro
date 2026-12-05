@@ -1508,8 +1508,8 @@ def auth_login(payload: dict, request: Request):
         save_tokens()
         registrar_auditoria("LOGIN_SUCESSO", usuario=usuario, detalhes=f"Cond {condominio_id}", request=request)
         resp = JSONResponse({"ok": True, "expires_in": 28800, "condominio_id": condominio_id})
-        resp.set_cookie(key="sc_token", value=token, httponly=True, max_age=28800, samesite="Lax", path="/")
-        resp.set_cookie(key="sc_condominio_id", value=condominio_id, max_age=28800, samesite="Lax", path="/")
+        resp.set_cookie(key="sc_token", value=token, httponly=True, max_age=28800, samesite="None", secure=True, path="/")
+        resp.set_cookie(key="sc_condominio_id", value=condominio_id, max_age=28800, samesite="None", secure=True, path="/")
         return resp
     LOGIN_TENTATIVAS[ip].append(time.time())
     registrar_auditoria("LOGIN_FALHA", usuario=usuario, detalhes=f"Tentativa falha IP {ip} Cond {condominio_id}", request=request)
