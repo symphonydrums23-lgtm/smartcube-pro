@@ -1487,7 +1487,7 @@ def dashboard_dados(condominio: str = "", token: str = Depends(requer_auth)):
 def auth_login(payload: dict, request: Request):
     ip = check_rate_limit(request)
     usuario = str(payload.get("usuario") or payload.get("username") or payload.get("user") or payload.get("email") or "").strip()
-    senha = str(payload.get("senha") or payload.get("password") or payload.get("pass") or "").strip()
+    senha = str(payload.get("senha") or payload.get("password") or payload.get("pass") or "")
     condominio_id = str(payload.get("condominio_id") or payload.get("condominio") or payload.get("condominioId") or "").strip()
 
     if not condominio_id or condominio_id == "1":
