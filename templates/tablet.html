@@ -2,15 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Smart Cube - Menu</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
 html,body{touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-body{background:#0a0a0a;height:100vh;height:100dvh;width:100vw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;overflow:hidden;padding:3vh 5vw}
-.logo-img{width:78vw;max-width:520px;height:auto;filter:drop-shadow(0 4px 20px rgba(255,106,0,.2));user-select:none;-webkit-user-select:none;touch-action:none;pointer-events:auto}
-.btn{width:100%;max-width:720px;height:22vh;min-height:185px;border-radius:32px;border:none;font-size:38px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:.2s}
+body{background:#0a0a0a;height:100vh;height:100dvh;width:100vw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;overflow:hidden;padding:3vh 5vw;position:fixed;inset:0}
+.logo-img{width:78vw;max-width:520px;height:auto;filter:drop-shadow(0 4px 20px rgba(255,106,0,.2));user-select:none;-webkit-user-select:none;touch-action:none;display:block;margin:0 auto}
+.btn{width:100%;max-width:720px;height:22vh;min-height:185px;border-radius:32px;border:none;font-size:38px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:.2s;touch-action:manipulation}
 .btn:active{transform:scale(.97)}
 .btn small{font-size:19px;opacity:.7;font-weight:700;letter-spacing:.5px}
 .btn-entregar{background:#fff;color:#000;box-shadow:0 10px 30px rgba(255,255,255,.1)}
@@ -18,9 +18,9 @@ body{background:#0a0a0a;height:100vh;height:100dvh;width:100vw;display:flex;flex
 .btn-deposito{background:#f59e0b;color:#fff;box-shadow:0 10px 30px rgba(245,158,11,.25)}
 .voltar{margin-top:4px;width:100%;max-width:720px;height:72px;color:#fff;font-size:20px;font-weight:800;letter-spacing:1px;cursor:pointer;padding:10px 20px;border-radius:18px;background:#1a1a1a;border:1px solid #333;font-family:'Inter',sans-serif}
 .voltar:active{background:#FF6A00;color:#fff}
-.arm-label{color:#FF6A00;font-size:19px;font-weight:800;letter-spacing:1.2px;margin-top:-4px;opacity:.9;text-align:center}
+.arm-label{color:#FF6A00;font-size:19px;font-weight:800;letter-spacing:1.2px;margin-top:-4px;opacity:.9;text-align:center;text-transform:uppercase;min-height:24px;width:100%}
 #setupOverlay{position:fixed;inset:0;background:rgba(0,0,0,.95);display:none;align-items:center;justify-content:center;z-index:9999;padding:20px}
-#setupBox{width:100%;max-width:380px;background:#111;border:1px solid #222;border-radius:20px;padding:20px}
+#setupBox{width:100%;max-width:360px;background:#111;border:1px solid #222;border-radius:20px;padding:20px}
 #setupBox h2{color:#fff;font-size:16px;font-weight:900;text-align:center;margin-bottom:12px}
 #setupBox select,#setupBox button{width:100%;padding:14px;border-radius:12px;border:none;font-weight:800;font-size:14px;margin-top:10px}
 #setupBox select{background:#fff;color:#000}
@@ -35,7 +35,6 @@ body{background:#0a0a0a;height:100vh;height:100dvh;width:100vw;display:flex;flex
 <button type="button" id="btnReceber" class="btn btn-receber">🔑 RECEBER<small>MORADOR</small></button>
 <button type="button" id="btnDeposito" class="btn btn-deposito" style="display:none">📦 DEVOLVER<small>ENCOMENDA ERRADA / POR DENTRO</small></button>
 <button type="button" class="voltar" id="btnVoltar">VOLTAR AO INÍCIO</button>
-
 <!-- SETUP OCULTO -->
 <div id="setupOverlay">
   <div id="setupBox">
@@ -48,28 +47,32 @@ body{background:#0a0a0a;height:100vh;height:100dvh;width:100vw;display:flex;flex
     <small>Esta ação só precisa ser feita 1 vez.<br>Depois o tablet fica travado no ARM.</small>
   </div>
 </div>
-
 <script>
 // TRAVA ZOOM - ninguém pode aumentar/diminuir a tela do armário
-document.addEventListener('touchmove', function(e){ if(e.touches.length > 1) e.preventDefault(); }, { passive: false });
+// TRAVA TOTAL - NEM PINCH, NEM ARRASTAR, NEM ZOOM, NEM JOGAR PRO LADO
+document.addEventListener('touchstart', function(e){ if(e.touches.length > 1) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
 document.addEventListener('gesturestart', function(e){ e.preventDefault(); });
+document.addEventListener('gesturechange', function(e){ e.preventDefault(); });
+document.addEventListener('gestureend', function(e){ e.preventDefault(); });
 document.addEventListener('dblclick', function(e){ e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+document.addEventListener('wheel', function(e){ if(e.ctrlKey) e.preventDefault(); }, { passive: false });
+document.addEventListener('keydown', function(e){ if((e.ctrlKey||e.metaKey) && (e.key==='+'||e.key==='-'||e.key==='0')) e.preventDefault(); });
 let lastTouch = 0;
 document.addEventListener('touchend', function(e){
   let now = Date.now();
   if(now - lastTouch <= 300) e.preventDefault();
   lastTouch = now;
 }, { passive: false });
-
+window.addEventListener('scroll', ()=>{ window.scrollTo(0,0); });
 function getTabletToken(){ return sessionStorage.getItem('tablet_token') || localStorage.getItem('tablet_token') || ''; }
 (function(){ let t=localStorage.getItem('tablet_token'); if(t){ sessionStorage.setItem('tablet_token', t); localStorage.removeItem('tablet_token'); } })();
-
 async function safeJson(r){
   const ct = r.headers.get('content-type') || '';
   if(!ct.includes('application/json')) return null;
   try{ return await r.json(); }catch(e){ console.error('[SmartCube] JSON invalido', { status: r.status, url: r.url }); return null; }
 }
-
 async function carregarInfoTablet(){
   const token = getTabletToken();
   const label = document.getElementById('armLabel');
@@ -89,6 +92,7 @@ async function carregarInfoTablet(){
     let btnDep = document.getElementById('btnDeposito');
     if(d.dupla_face || d.is_dupla_face || d.duplaFace){ btnDep.style.display = 'flex'; } else { btnDep.style.display = 'none'; }
     sessionStorage.setItem('condominio_nome_exibir', d.condominio_nome || '');
+    localStorage.setItem('condominio_nome_exibir', d.condominio_nome || '');
   }catch(e){
     console.error('[SmartCube] carregarInfoTablet', e);
     label.textContent = 'TABLET NÃO CONFIGURADO - SEGURE A LOGO 4s';
@@ -96,7 +100,6 @@ async function carregarInfoTablet(){
   }
 }
 carregarInfoTablet();
-
 document.getElementById('btnEntregar').addEventListener('click', ()=>{ location.href='/entrega'; });
 document.getElementById('btnReceber').addEventListener('click', ()=>{ location.href='/retirada'; });
 document.getElementById('btnDeposito').addEventListener('click', ()=>{ location.href='/deposito-interno'; });
@@ -105,17 +108,17 @@ document.getElementById('btnTravar').addEventListener('click', travarArmario);
 document.getElementById('btnCancelarSetup').addEventListener('click', fecharSetup);
 document.getElementById('btnIrLogin').addEventListener('click', ()=>{ location.href='/login?next=/tablet'; });
 document.getElementById('btnReiniciar').addEventListener('click', ()=>{ location.reload(); });
-
 let pressTimer;
 const logo = document.getElementById('logo');
 logo.addEventListener('touchstart', ()=>{ pressTimer = setTimeout(abrirSetup, 4000); });
 logo.addEventListener('touchend', ()=>{ clearTimeout(pressTimer); });
 logo.addEventListener('mousedown', ()=>{ pressTimer = setTimeout(abrirSetup, 4000); });
 logo.addEventListener('mouseup', ()=>{ clearTimeout(pressTimer); });
-
 async function abrirSetup(){
   document.getElementById('setupOverlay').style.display='flex';
   try{
+    // CORRIGIDO: /api/condominios sem auth listava TODOS os condomínios pra qualquer um
+    // Agora usa endpoint de setup que exige login admin (cookie httponly). Se der 401, NÃO sai da tela do armário.
     let r = await fetch('/api/tablet/setup-condominios', { credentials: 'include' });
     if(r.status===401){ alert('Faça login de admin antes de travar o tablet. Clica em FAZER LOGIN DE ADMIN AQUI dentro dessa mesma tela, faz login e volta.'); return; }
     if(r.ok){
@@ -134,17 +137,18 @@ async function abrirSetup(){
   }catch(e){ console.error('[SmartCube] abrirSetup', e); }
 }
 function fecharSetup(){ document.getElementById('setupOverlay').style.display='none'; }
-
 async function travarArmario(){
   let sel = document.getElementById('selConds');
   let condId = sel.value;
   if(!condId) return;
+  // CORRIGIDO: não deixa travar 2x sem confirmar - antes qualquer toque travava de novo e trocava o condomínio do tablet
   if(getTabletToken() && !confirm('Tablet já travado. Trocar de condomínio?')) return;
   try{
     let r = await fetch('/api/tablet/registrar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
+      // CORRIGIDO: tablet_id previsível 'tablet-'+condId -> agora aleatório, antes qualquer um adivinhava e clonava tablet
       body: JSON.stringify({ condominio_id: condId, tablet_id: 'tablet-' + condId + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8) })
     });
     if(r.status === 401){ alert('Faça login de admin antes de travar o tablet. Clica em FAZER LOGIN DE ADMIN AQUI dentro dessa mesma tela.'); return; }
@@ -159,17 +163,22 @@ async function travarArmario(){
     alert('Erro ao travar tablet. Tente de novo.');
   }
 }
-
+// CORRIGIDO: removido iaTabletBackground() - chamava /api/ia/lotacao-24h a cada 5min sem ninguém usar
+// Isso vazava condominio_id nos logs e gastava bateria/dados do tablet. Se precisar de IA, chama só na tela que usa.
 // ===== PARTE 2 - OFFLINE + LOG =====
 function gerarNonce(){
+  // CORRIGIDO: usa crypto.randomUUID se tiver, não Date.now()+Math.random que colide e permite replay
   if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
   return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,10);
 }
 const FILA_KEY = 'fila_offline_smartcube';
 function getFilaOffline(){ try{ return JSON.parse(localStorage.getItem(FILA_KEY) || '[]'); }catch(e){ return []; } }
+function getFilaOffline(){ try{ return JSON.parse(localStorage.getItem(FILA_KEY) || '[]'); }catch(e){ return []; } }
 function setFilaOffline(fila){ localStorage.setItem(FILA_KEY, JSON.stringify(fila)); }
 function enfileirarOffline(dados){
   const fila = getFilaOffline();
+  // CORRIGIDO: guarda o nonce original, não gera novo na hora de sincronizar
+  // Antes cada tentativa gerava nonce novo, então backend nunca detectava replay e abria a porta 10x
   fila.push({ ...dados, _offline_em: new Date().toISOString() });
   setFilaOffline(fila);
   alert('Sem internet! Comando salvo, vai sincronizar quando voltar.');
@@ -187,6 +196,7 @@ async function sincronizarFilaOffline(){
         body: JSON.stringify({ box: item.box, lado: item.lado, acao: item.acao, nonce: item.nonce })
       });
       if(!r.ok){
+        // CORRIGIDO: 409 = já usado, não re-tenta - antes ficava re-tentando e re-abrindo
         if(r.status!==409) restantes.push(item);
       }
     }catch(e){ console.error('[SmartCube] sincronizarFilaOffline', e); restantes.push(item); }
@@ -196,7 +206,6 @@ async function sincronizarFilaOffline(){
 window.addEventListener('online', sincronizarFilaOffline);
 const filaIntervalId = setInterval(sincronizarFilaOffline, 10000);
 sincronizarFilaOffline();
-
 async function abrirPorta(box, lado, acao){
   const token = getTabletToken();
   if(!token){ alert('Tablet não configurado'); return; }
@@ -220,13 +229,14 @@ async function abrirPorta(box, lado, acao){
       headers: { 'Content-Type': 'application/json', 'X-Tablet-Token': token },
       body: JSON.stringify({ box: box, lado: lado, evento: 'ABERTA', motivo: 'COMANDO' })
     }).catch((e)=>{ console.error('[SmartCube] porta-evento ABERTA', e); });
+    // CORRIGIDO: removido setTimeout que mandava FECHADA fake depois de 15s
+    // Antes backend achava que porta fechou, mesmo morador deixando aberta. FECHADA só vem do sensor real.
     alert('Porta ' + box + ' lado ' + lado + ' ABERTA');
   }catch(e){
     console.error('[SmartCube] abrirPorta', e);
     enfileirarOffline(payload);
   }
 }
-
 window.addEventListener('beforeunload', ()=>{
   clearInterval(filaIntervalId);
 });
