@@ -739,6 +739,12 @@ def conds_public():
     conds = garantir_codigo_armario(conds)
     return [{"id": c["id"], "nome": c["nome"], "codigo_armario": c.get("codigo_armario")} for c in conds if str(c["id"])!="1"]
 
+@app.get("/api/tablet/setup-condominios")
+def tablet_setup_condominios():
+    conds = load_json(ARQ_CONDS, [])
+    conds = garantir_codigo_armario(conds)
+    return [{"id": c["id"], "nome": c["nome"], "codigo_armario": c.get("codigo_armario")} for c in conds if str(c["id"])!="1"]
+
 @app.get("/api/condominios/{cond_id}")
 def get_cond(cond_id: str, token: str = Depends(requer_auth)):
     if str(cond_id) == "1":
